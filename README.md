@@ -67,10 +67,10 @@ cp .env.example .env
 python -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+uvicorn app.main:app --reload --host 0.0.0.0 --port 1997
 ```
 
-Open http://localhost:8000/docs
+Open http://localhost:1997/docs
 
 ---
 
@@ -89,7 +89,7 @@ postgresql://accounts:PASSWORD@postgres-xxxxx:5432/accounts
 
 1. New Resource → **Dockerfile**
 2. Connect the Git repo that contains this `accounts/` folder (set base directory if needed)
-3. Port: **8000**
+3. Port: **1997**
 4. Environment variables:
 
 | Variable                        | Example / Value                                      |
