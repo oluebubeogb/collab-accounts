@@ -1,0 +1,153 @@
+# Collab Accounts
+
+Central identity service for the Collab Workspace  
+**Domain:** `accounts.collab.name.ng`
+
+One account → Editor, Project, Teams, and future tools.
+
+---
+
+## Stack
+
+- FastAPI
+- PostgreSQL
+- JWT access tokens + rotating refresh tokens (httpOnly cookies)
+- Coolify / Dockerfile ready
+
+---
+
+## Features
+
+- Sign up / Login / Logout
+- `/auth/me` + profile update
+- Change password
+- Password reset (token flow – email wiring is optional)
+- Product access table (`editor`, `project`, `teams`, …)
+- Migration-friendly (`migrated_from` + `old_id` columns)
+- CORS + shared cookie domain for subdomains
+
+---
+
+## API overview
+
+| Method | Path                         | Auth     | Description                |
+|--------|------------------------------|----------|----------------------------|
+| GET    | `/health`                    | —        | Health check               |
+| POST   | `/auth/signup`               | —        | Create account             |
+| POST   | `/auth/login`                | —        | Login                      |
+| POST   | `/auth/refresh`              | cookie   | Rotate tokens              |
+| POST   | `/auth/logout`               | cookie   | Logout                     |
+| GET    | `/auth/me`                   | required | Current user               |
+| PATCH  | `/auth/me`                   | required | Update profile             |
+| POST   | `/auth/change-password`      | required | Change password            |
+| POST   | `/auth/password-reset/request` | —      | Request reset token        |
+| POST   | `/auth/password-reset/confirm` | —      | Confirm new password       |
+| GET    | `/auth/products`             | required | List product access        |
+| GET    | `/internal/users/{id}`       | internal | Resolve user by id         |
+| GET    | `/internal/users/by-email/{email}` | internal | Resolve by email     |
+
+---
+
+## Local development
+
+```bash
+# 1. Postgres
+docker run -d --name accounts-pg \
+  -e POSTGRES_USER=accounts \
+  -e POSTGRES_PASSWORD=accounts \
+  -e POSTGRES_DB=accounts \
+  -p 5433:5432 postgres:16-alpine
+
+# 2. Env
+cp .env.example .env
+# edit SECRET_KEY and DATABASE_URL if needed
+# DATABASE_URL=postgresql://accounts:accounts@localhost:5433/accounts
+
+# 3. Install & run
+python -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+```
+
+Open http://localhost:8000/docs
+
+---
+
+## Deploy on Coolify
+
+### 1. Database
+
+Create a **PostgreSQL** resource in Coolify (or use an existing one).  
+Note the internal connection string, e.g.:
+
+```
+postgresql://accounts:PASSWORD@postgres-xxxxx:5432/accounts
+```
+
+### 2. Application (Dockerfile)
+
+1. New Resource → **Dockerfile**
+2. Connect the Git repo that contains this `accounts/` folder (set base directory if needed)
+3. Port: **8000**
+4. Environment variables:
+
+| Variable                        | Example / Value                                      |
+|---------------------------------|------------------------------------------------------|
+| `DATABASE_URL`                  | `postgresql://user:pass@host:5432/accounts`          |
+| `SECRET_KEY`                    | `openssl rand -hex 32`                               |
+| `COOKIE_DOMAIN`                 | `.collab.name.ng`                                    |
+| `COOKIE_SECURE`                 | `true`                                               |
+| `COOKIE_SAMESITE`               | `lax`                                                |
+| `CORS_ORIGINS`                  | `https://editor.collab.name.ng,https://project.collab.name.ng,https://teams.collab.name.ng,https://accounts.collab.name.ng` |
+| `ACCESS_TOKEN_EXPIRE_MINUTES`   | `60`                                                 |
+| `REFRESH_TOKEN_EXPIRE_DAYS`     | `30`                                                 |
+
+5. Domain: `accounts.collab.name.ng`
+6. Deploy
+
+Tables are created automatically on first start.
+
+---
+
+## Cookie strategy (important)
+
+All tools should live under the same parent domain:
+
+```
+accounts.collab.name.ng
+editor.collab.name.ng
+project.collab.name.ng
+teams.collab.name.ng
+```
+
+Set `COOKIE_DOMAIN=.collab.name.ng` so the `access_token` / `refresh_token` cookies are sent to every subdomain.  
+That is what makes “one login works everywhere” feel seamless.
+
+---
+
+## Migrating existing users
+
+After this service is live:
+
+```bash
+# On each old product server, export users (see previous messages)
+# Then on a machine that can reach the new DB:
+
+python scripts/migrate_import.py \
+  --teams teams_users.csv \
+  --editor editor_users.csv \
+  --projects projects_users.csv
+```
+
+Original password hashes are preserved, so users can keep their existing passwords.
+
+---
+
+## Next steps for the three tools
+
+1. Point their login/signup UI to `https://accounts.collab.name.ng`
+2. Validate the `access_token` cookie (or `Authorization: Bearer …`) on every protected request
+3. Optionally call `/internal/users/{id}` when they need profile data
+
+You can keep the old local auth running in parallel during the transition window.
