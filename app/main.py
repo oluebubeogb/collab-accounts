@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 
 from fastapi import FastAPI, Depends, HTTPException, status, Response, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import HTMLResponse
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 
@@ -125,7 +126,147 @@ def _issue_tokens(response: Response, user: User, db: Session, request: Request)
     )
 
 
-# ---------- Health ----------
+# ---------- Root + Health ----------
+
+@app.get("/", response_class=HTMLResponse)
+def root():
+    return """<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Collab Accounts</title>
+  <style>
+    :root {
+      --primary: #5C5DE2;
+      --primary-deep: #4F55D8;
+      --primary-tint: #E6E6F5;
+      --soft-green: #E3EEE9;
+      --accent-green: #20A653;
+      --blue-gray: #447AA6;
+      --bg: #F4F5F7;
+      --surface: #FEFEFE;
+      --text: #202022;
+      --text-secondary: #747277;
+      --border: #E5E5EA;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 40px 36px;
+      max-width: 420px;
+      width: 100%;
+      box-shadow: 0 4px 24px rgba(92, 93, 226, 0.06);
+      text-align: center;
+    }
+    .logo {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-deep) 100%);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+    .logo svg { width: 26px; height: 26px; }
+    h1 {
+      font-size: 1.35rem;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+      margin-bottom: 6px;
+    }
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.85rem;
+      color: var(--accent-green);
+      font-weight: 500;
+      margin-bottom: 16px;
+    }
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-green);
+      box-shadow: 0 0 0 3px rgba(32, 166, 83, 0.2);
+    }
+    p {
+      font-size: 0.95rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+      margin-bottom: 28px;
+    }
+    .actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    a.btn {
+      display: block;
+      text-decoration: none;
+      padding: 12px 18px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 550;
+      transition: background 0.15s, transform 0.1s;
+    }
+    a.btn:active { transform: scale(0.98); }
+    a.btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+    a.btn-primary:hover { background: var(--primary-deep); }
+    a.btn-secondary {
+      background: var(--primary-tint);
+      color: var(--primary-deep);
+    }
+    a.btn-secondary:hover { background: #d8d8f0; }
+    .footer {
+      margin-top: 28px;
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+        <circle cx="9" cy="7" r="4"/>
+        <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+        <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+      </svg>
+    </div>
+    <h1>Collab Accounts</h1>
+    <div class="status">
+      <span class="status-dot"></span>
+      API is running
+    </div>
+    <p>Central identity for Editor, Project, Teams and future Collab tools.</p>
+    <div class="actions">
+      <a class="btn btn-primary" href="/docs">Open API docs</a>
+      <a class="btn btn-secondary" href="/health">Health check</a>
+    </div>
+    <div class="footer">accounts.collab.name.ng</div>
+  </div>
+</body>
+</html>"""
+
 
 @app.get("/health")
 def health():
