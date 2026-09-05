@@ -4,8 +4,13 @@ from app.config import get_settings
 
 settings = get_settings()
 
+# Coolify often provides postgres:// — SQLAlchemy requires postgresql://
+_db_url = settings.database_url
+if _db_url.startswith("postgres://"):
+    _db_url = _db_url.replace("postgres://", "postgresql://", 1)
+
 engine = create_engine(
-    settings.database_url,
+    _db_url,
     pool_pre_ping=True,
     pool_size=5,
     max_overflow=10,
