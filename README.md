@@ -151,3 +151,22 @@ Original password hashes are preserved, so users can keep their existing passwor
 3. Optionally call `/internal/users/{id}` when they need profile data
 
 You can keep the old local auth running in parallel during the transition window.
+
+## Product catalog (suite access)
+
+Suite apps are registered in `app/products.py`:
+
+- `default=True` — every user gets access on signup, and existing users are backfilled on the next login / `/auth/me`.
+- `default=False` — not given to all users; grant via `POST /auth/products` (or admin later).
+
+Endpoints:
+
+| Method | Path | Purpose |
+|--------|------|---------|
+| GET | `/auth/products/catalog` | List suite products + which are default |
+| GET | `/auth/products` | Current user's access (backfills defaults) |
+| POST | `/auth/products` | Grant optional / invite-only product |
+| DELETE | `/auth/products/{product}` | Revoke access |
+
+To add a new default platform: append a `ProductDef(..., default=True)` in `app/products.py`. New and existing accounts pick it up automatically.
+

@@ -10,6 +10,14 @@ from sqlalchemy.exc import IntegrityError
 from app.config import get_settings
 from app.database import get_db, init_db
 from app.models import User, ProductAccess, PasswordResetToken
+from app.products import (
+    ensure_default_products,
+    grant_product_access,
+    catalog_public,
+    is_known_product,
+    default_slugs,
+    get_product,
+)
 from app.schemas import (
     SignupRequest,
     LoginRequest,
@@ -102,7 +110,8 @@ def _clear_auth_cookies(response: Response) -> None:
 
 
 def _user_out(user: User, db: Session) -> UserOut:
-    products = [p.product for p in user.product_access]
+    # Backfill any new *default* suite products the user is missing
+    products = ensure_default_products(db, user)
     return UserOut(
         id=user.id,
         email=user.email,
@@ -466,11 +475,8 @@ def signup(body: SignupRequest, request: Request, response: Response, db: Sessio
         db.rollback()
         raise HTTPException(status_code=400, detail="Email or username already exists")
 
-    # Grant access to all current products by default
-    for product in ("editor", "project", "teams", "meet"):
-        db.add(ProductAccess(user_id=user.id, product=product, role="member"))
-    db.commit()
-    db.refresh(user)
+    # Grant every product marked default=True in the suite catalog
+    ensure_default_products(db, user)
 
     return _issue_tokens(response, user, db, request)
 
@@ -630,10 +636,22 @@ def password_reset_confirm(body: PasswordResetConfirm, db: Session = Depends(get
     return {"ok": True}
 
 
-# ---------- Product access (for admin / internal use) ----------
+# ---------- Product catalog + access ----------
+
+@app.get("/auth/products/catalog")
+def products_catalog():
+    """
+    Public suite catalog.
+    `default: true`  → auto-granted to every account.
+    `default: false` → invite / admin only (not given to all users).
+    """
+    return {"products": catalog_public(), "defaults": default_slugs()}
+
 
 @app.get("/auth/products")
 def my_products(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    # Ensure new default suite apps appear without requiring re-signup
+    ensure_default_products(db, user)
     return [{"product": p.product, "role": p.role} for p in user.product_access]
 
 
@@ -643,19 +661,41 @@ def grant_product(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    # For now any authenticated user can only grant to themselves.
-    # Later restrict to admin.
-    existing = (
+    """
+    Grant (or update) product access for the current user.
+    Optional / non-default platforms are granted this way (or by an admin later).
+    Unknown product slugs are allowed so you can roll out tools before listing them
+    as default, but prefer registering them in app/products.py.
+    """
+    product = (body.product or "").strip().lower()
+    if not product:
+        raise HTTPException(status_code=400, detail="product is required")
+    grant_product_access(db, user, product, role=body.role or "member")
+    return {"ok": True, "product": product, "role": body.role or "member"}
+
+
+@app.delete("/auth/products/{product}", status_code=200)
+def revoke_product(
+    product: str,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """
+    Remove access to a product.
+    Default suite products will be re-granted on the next session unless you
+    mark them default=False in the catalog.
+    """
+    product = product.strip().lower()
+    row = (
         db.query(ProductAccess)
-        .filter(ProductAccess.user_id == user.id, ProductAccess.product == body.product)
+        .filter(ProductAccess.user_id == user.id, ProductAccess.product == product)
         .first()
     )
-    if existing:
-        existing.role = body.role
-    else:
-        db.add(ProductAccess(user_id=user.id, product=body.product, role=body.role))
+    if not row:
+        raise HTTPException(status_code=404, detail="Product access not found")
+    db.delete(row)
     db.commit()
-    return {"ok": True}
+    return {"ok": True, "product": product}
 
 
 # ---------- Internal helper for other services ----------

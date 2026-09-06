@@ -130,7 +130,8 @@ class ProductAccessOut(BaseModel):
 
 
 class GrantProductAccess(BaseModel):
-    product: str
+    """Grant access to a suite product. Non-default products are not auto-granted."""
+    product: str  # slug from /auth/products/catalog (or any future slug)
     role: str = "member"
 
 
