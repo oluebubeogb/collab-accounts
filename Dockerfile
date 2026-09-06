@@ -1,27 +1,28 @@
-FROM python:3.12-slim
+FROM node:20-bookworm-slim
 
 WORKDIR /app
 
-ENV PYTHONDONTWRITEBYTECODE=1
-ENV PYTHONUNBUFFERED=1
-
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    libpq-dev gcc \
+    python3 make g++ wget \
     && rm -rf /var/lib/apt/lists/*
 
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+COPY package.json ./
+RUN npm install --omit=dev
 
-COPY app/ ./app/
-COPY scripts/ ./scripts/
+COPY server.js db.js ./
+COPY public ./public
 
-# Create non-root user
-RUN useradd -m -u 1000 appuser && chown -R appuser:appuser /app
-USER appuser
+RUN mkdir -p /app/data
 
-EXPOSE 1997
+ENV NODE_ENV=production
+ENV PORT=1880
+ENV DATA_DIR=/app/data
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-  CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:1997/health')" || exit 1
+EXPOSE 1880
 
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "1997"]
+VOLUME ["/app/data"]
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+  CMD wget -qO- http://127.0.0.1:1880/health || exit 1
+
+CMD ["node", "server.js"]

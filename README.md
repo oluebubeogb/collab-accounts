@@ -1,172 +1,121 @@
-# Collab Accounts
+# Meet
 
-Central identity service for the Collab Workspace  
-**Domain:** `accounts.collab.name.ng`
+Collaborative meeting rooms with **screen share** and **audio calls**, powered by [LiveKit](https://livekit.io).
 
-One account → Editor, Project, Teams, Meet, and future tools.
-
----
-
-## Stack
-
-- FastAPI
-- PostgreSQL
-- JWT access tokens + rotating refresh tokens (httpOnly cookies)
-- Coolify / Dockerfile ready
+- **Sign up / log in** — local SQLite auth, or **Collab Accounts** SSO when `ACCOUNTS_URL` is configured
+- **Meeting history** — past meetings you hosted or joined, with participant log
+- Create a meeting → short code (`ABC—123`)
+- Join with the code (guests allowed without login)
+- Share screen + microphone via LiveKit SFU
 
 ---
 
-## Features
+## Architecture
 
-- Sign up / Login / Logout
-- `/auth/me` + profile update
-- Change password
-- Password reset (token flow – email wiring is optional)
-- Product access table (`editor`, `project`, `teams`, …)
-- Migration-friendly (`migrated_from` + `old_id` columns)
-- CORS + shared cookie domain for subdomains
+| Component | Role |
+|-----------|------|
+| **Meet app** | HTTP API, static UI, presence WebSocket, LiveKit tokens, auth |
+| **SQLite** | Users + meeting history (file under `DATA_DIR`) |
+| **LiveKit server** | Real-time audio & screen-share (self-hosted or Cloud) |
+
+Active meetings stay in memory for low latency. History and accounts are persisted in SQLite so they survive restarts.
 
 ---
 
-## API overview
+## Environment variables
 
-| Method | Path                         | Auth     | Description                |
-|--------|------------------------------|----------|----------------------------|
-| GET    | `/health`                    | —        | Health check               |
-| POST   | `/auth/signup`               | —        | Create account             |
-| POST   | `/auth/login`                | —        | Login                      |
-| POST   | `/auth/refresh`              | cookie   | Rotate tokens              |
-| POST   | `/auth/logout`               | cookie   | Logout                     |
-| GET    | `/auth/me`                   | required | Current user               |
-| PATCH  | `/auth/me`                   | required | Update profile             |
-| POST   | `/auth/change-password`      | required | Change password            |
-| POST   | `/auth/password-reset/request` | —      | Request reset token        |
-| POST   | `/auth/password-reset/confirm` | —      | Confirm new password       |
-| GET    | `/auth/products`             | required | List product access        |
-| GET    | `/internal/users/{id}`       | internal | Resolve user by id         |
-| GET    | `/internal/users/by-email/{email}` | internal | Resolve by email     |
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `PORT` | no | Default `1880` |
+| `DATA_DIR` | no | SQLite folder (default `./data` or `/app/data` in Docker) |
+| `JWT_SECRET` | **yes in prod** | Secret for login tokens |
+| `JWT_TTL` | no | Token lifetime (default `30d`) |
+| `LIVEKIT_URL` | **yes** | e.g. `wss://livekit.example.com` |
+| `LIVEKIT_API_KEY` | **yes** | LiveKit API key |
+| `LIVEKIT_API_SECRET` | **yes** | LiveKit API secret |
+| `ACCOUNTS_URL` | no | Collab Accounts base URL (e.g. `https://accounts.collab.name.ng`). Enables suite SSO. |
+| `ACCOUNTS_JWT_SECRET` / `ACCOUNTS_SECRET_KEY` | no | Same `SECRET_KEY` as Accounts for local token verification |
+
+When `ACCOUNTS_URL` is set, Meet login/signup proxies to Accounts and grants access under the **meet** product. Guests can still join without an account.
 
 ---
 
 ## Local development
 
 ```bash
-# 1. Postgres
-docker run -d --name accounts-pg \
-  -e POSTGRES_USER=accounts \
-  -e POSTGRES_PASSWORD=accounts \
-  -e POSTGRES_DB=accounts \
-  -p 5433:5432 postgres:16-alpine
-
-# 2. Env
+npm install
 cp .env.example .env
-# edit SECRET_KEY and DATABASE_URL if needed
-# DATABASE_URL=postgresql://accounts:accounts@localhost:5433/accounts
-
-# 3. Install & run
-python -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
-uvicorn app.main:app --reload --host 0.0.0.0 --port 1997
+# edit .env — at least JWT_SECRET; LiveKit if testing media
+node server.js
+# http://localhost:1880
 ```
 
-Open http://localhost:1997/docs
+SQLite file is created at `./data/meet.db` (or `DATA_DIR`).
 
 ---
 
-## Deploy on Coolify
+## Deploy on Coolify (GitHub)
 
-### 1. Database
+Repo: `git@github.com:oluebubeogb/meet.git`
 
-Create a **PostgreSQL** resource in Coolify (or use an existing one).  
-Note the internal connection string, e.g.:
+1. Push this project to GitHub.
+2. Coolify → New Resource → Repository → **Dockerfile**.
+3. Set env vars: `JWT_SECRET`, `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`.
+4. **Persistent storage**: mount a volume on `/app/data` so users and history survive redeploys.
+5. Attach domain + SSL. Deploy.
 
-```
-postgresql://accounts:PASSWORD@postgres-xxxxx:5432/accounts
-```
+Health check: `/health`.
 
-### 2. Application (Dockerfile)
+### Coolify volume tip
 
-1. New Resource → **Dockerfile**
-2. Connect the Git repo that contains this `accounts/` folder (set base directory if needed)
-3. Port: **1997**
-4. Environment variables:
+In the service settings, add a persistent volume:
 
-| Variable                        | Example / Value                                      |
-|---------------------------------|------------------------------------------------------|
-| `DATABASE_URL`                  | `postgresql://user:pass@host:5432/accounts`          |
-| `SECRET_KEY`                    | `openssl rand -hex 32`                               |
-| `COOKIE_DOMAIN`                 | `.collab.name.ng`                                    |
-| `COOKIE_SECURE`                 | `true`                                               |
-| `COOKIE_SAMESITE`               | `lax`                                                |
-| `CORS_ORIGINS`                  | `https://editor.collab.name.ng,https://project.collab.name.ng,https://teams.collab.name.ng,https://accounts.collab.name.ng` |
-| `ACCESS_TOKEN_EXPIRE_MINUTES`   | `60`                                                 |
-| `REFRESH_TOKEN_EXPIRE_DAYS`     | `30`                                                 |
+- Destination path: `/app/data`
 
-5. Domain: `accounts.collab.name.ng`
-6. Deploy
-
-Tables are created automatically on first start.
+Without this, the SQLite file is lost when the container is recreated.
 
 ---
 
-## Cookie strategy (important)
+## Self-hosted LiveKit
 
-All tools should live under the same parent domain:
+Same as before — run `livekit/livekit-server` + Redis on the VPS with UDP `50000–60000` open, TLS on your LiveKit domain, and matching API key/secret in the Meet env.
 
-```
-accounts.collab.name.ng
-editor.collab.name.ng
-project.collab.name.ng
-teams.collab.name.ng
-```
-
-Set `COOKIE_DOMAIN=.collab.name.ng` so the `access_token` / `refresh_token` cookies are sent to every subdomain.  
-That is what makes “one login works everywhere” feel seamless.
+See previous deploy notes or https://docs.livekit.io/deploy/vm/
 
 ---
 
-## Migrating existing users
+## Auth & history API
 
-After this service is live:
+| Method | Path | Auth | Purpose |
+|--------|------|------|---------|
+| `POST` | `/api/signup` | no | `{ username, email, password }` |
+| `POST` | `/api/login` | no | `{ login, password }` (email or username) |
+| `GET` | `/api/me` | Bearer | Current user |
+| `GET` | `/api/history` | Bearer | Your meeting history |
+| `GET` | `/api/history/:id` | Bearer | Meeting + participant log |
+
+Guests can still create/join without an account. If logged in, the host/joiner is linked to the user and appears in history.
+
+Passwords are hashed with bcrypt. Sessions use JWT stored in the browser (`localStorage`).
+
+---
+
+## Push to GitHub
 
 ```bash
-# On each old product server, export users (see previous messages)
-# Then on a machine that can reach the new DB:
-
-python scripts/migrate_import.py \
-  --teams teams_users.csv \
-  --editor editor_users.csv \
-  --projects projects_users.csv
+git init
+git add .
+git commit -m "Meet: LiveKit media, SQLite auth + meeting history, Docker"
+git branch -M main
+git remote add origin git@github.com:oluebubeogb/meet.git
+git push -u origin main
 ```
-
-Original password hashes are preserved, so users can keep their existing passwords.
 
 ---
 
-## Next steps for the three tools
+## Notes
 
-1. Point their login/signup UI to `https://accounts.collab.name.ng`
-2. Validate the `access_token` cookie (or `Authorization: Bearer …`) on every protected request
-3. Optionally call `/internal/users/{id}` when they need profile data
-
-You can keep the old local auth running in parallel during the transition window.
-
-## Product catalog (suite access)
-
-Suite apps are registered in `app/products.py`:
-
-- `default=True` — every user gets access on signup, and existing users are backfilled on the next login / `/auth/me`.
-- `default=False` — not given to all users; grant via `POST /auth/products` (or admin later).
-
-Endpoints:
-
-| Method | Path | Purpose |
-|--------|------|---------|
-| GET | `/auth/products/catalog` | List suite products + which are default |
-| GET | `/auth/products` | Current user's access (backfills defaults) |
-| POST | `/auth/products` | Grant optional / invite-only product |
-| DELETE | `/auth/products/{product}` | Revoke access |
-
-To add a new default platform: append a `ProductDef(..., default=True)` in `app/products.py`. New and existing accounts pick it up automatically.
-
+- Active rooms are in-memory (gone on restart); **history** is in SQLite and persists.
+- Max 20 participants per live room.
+- Media needs HTTPS (or localhost) and a working LiveKit server.
+- Change `JWT_SECRET` in production.
