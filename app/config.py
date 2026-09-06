@@ -14,7 +14,7 @@ class Settings(BaseSettings):
     cookie_secure: bool = True
     cookie_samesite: str = "lax"     # lax | strict | none
 
-    cors_origins: str = "http://localhost:3000,http://localhost:5173,http://localhost:8008"
+    cors_origins: str = "http://localhost:3000,http://localhost:5173,http://localhost:8008,http://localhost:1880"
 
     # Optional email (can be empty for now)
     smtp_host: str = ""

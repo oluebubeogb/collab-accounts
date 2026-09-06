@@ -72,7 +72,7 @@ class ProductAccess(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     user_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
-    product: Mapped[str] = mapped_column(String(32), nullable=False)  # editor | project | teams | ...
+    product: Mapped[str] = mapped_column(String(32), nullable=False)  # editor | project | teams | meet | ...
     role: Mapped[str] = mapped_column(String(20), default="member")   # member | admin | owner
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
 

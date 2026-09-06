@@ -46,9 +46,19 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="Collab Accounts",
-    description="Central identity service for Collab Workspace (Editor, Project, Teams, …)",
+    description="Central identity service for Collab Workspace (Editor, Project, Teams, Meet, …)",
     version="1.0.0",
     lifespan=lifespan,
+    docs_url="/docs",
+    redoc_url="/redoc",
+    swagger_ui_parameters={
+        "persistAuthorization": True,
+        "displayRequestDuration": True,
+        "filter": True,
+        "tryItOutEnabled": True,
+        "syntaxHighlight.theme": "obsidian",
+        "customCssUrl": "/static/swagger-theme.css",
+    },
 )
 
 app.add_middleware(
@@ -128,6 +138,69 @@ def _issue_tokens(response: Response, user: User, db: Session, request: Request)
 
 # ---------- Root + Health ----------
 
+
+from fastapi.responses import PlainTextResponse
+
+
+@app.get("/static/swagger-theme.css", include_in_schema=False)
+def swagger_theme_css():
+    """Collab indigo/green theme for Swagger UI (/docs), with night mode support."""
+    return PlainTextResponse(
+        content="""
+:root {
+  --collab-primary: #5C5DE2;
+  --collab-deep: #4F55D8;
+  --collab-green: #20A653;
+  --collab-bg: #F4F5F7;
+  --collab-surface: #FEFEFE;
+  --collab-text: #202022;
+  --collab-muted: #747277;
+  --collab-border: #E5E6E9;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --collab-bg: #111217;
+    --collab-surface: #1D2027;
+    --collab-text: #F2F2F4;
+    --collab-muted: #A7A8B0;
+    --collab-border: #30333D;
+  }
+}
+html body {
+  background:
+    radial-gradient(circle at 12% 10%, rgba(92,93,226,0.10) 0%, transparent 50%),
+    radial-gradient(circle at 88% 80%, rgba(32,166,83,0.07) 0%, transparent 55%),
+    var(--collab-bg) !important;
+  color: var(--collab-text);
+  font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif !important;
+}
+.swagger-ui .topbar { background: var(--collab-surface) !important; border-bottom: 1px solid var(--collab-border); box-shadow: none; }
+.swagger-ui .info .title { color: var(--collab-text) !important; font-weight: 650; }
+.swagger-ui .info .title small.version-stamp { background: rgba(92,93,226,0.12); color: var(--collab-primary); }
+.swagger-ui .scheme-container { background: var(--collab-surface) !important; box-shadow: none; border: 1px solid var(--collab-border); border-radius: 10px; }
+.swagger-ui .opblock.opblock-post { border-color: rgba(92,93,226,0.35); background: rgba(92,93,226,0.04); }
+.swagger-ui .opblock.opblock-post .opblock-summary-method { background: var(--collab-primary); }
+.swagger-ui .opblock.opblock-get { border-color: rgba(32,166,83,0.35); background: rgba(32,166,83,0.04); }
+.swagger-ui .opblock.opblock-get .opblock-summary-method { background: var(--collab-green); }
+.swagger-ui .opblock.opblock-put { border-color: rgba(68,122,166,0.4); background: rgba(68,122,166,0.05); }
+.swagger-ui .opblock.opblock-put .opblock-summary-method { background: #447AA6; }
+.swagger-ui .opblock.opblock-delete .opblock-summary-method { background: #DC2626; }
+.swagger-ui .btn.authorize { background: var(--collab-primary); border-color: var(--collab-primary); color: #fff; }
+.swagger-ui .btn.authorize svg { fill: #fff; }
+.swagger-ui .btn.execute { background: var(--collab-primary) !important; border-color: var(--collab-primary) !important; }
+.swagger-ui .opblock-tag { color: var(--collab-text) !important; border-bottom: 1px solid var(--collab-border); }
+.swagger-ui section.models { background: var(--collab-surface); border: 1px solid var(--collab-border); border-radius: 10px; }
+.swagger-ui input[type=text], .swagger-ui textarea, .swagger-ui select {
+  border-color: var(--collab-border) !important;
+  background: var(--collab-surface) !important;
+  color: var(--collab-text) !important;
+}
+.swagger-ui .dialog-ux .modal-ux { background: var(--collab-surface); border-color: var(--collab-border); }
+""",
+        media_type="text/css",
+    )
+
+
 @app.get("/", response_class=HTMLResponse)
 def root():
     return """<!DOCTYPE html>
@@ -136,6 +209,9 @@ def root():
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Collab Accounts</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;650;700&display=swap" rel="stylesheet">
   <style>
     :root {
       --primary: #5C5DE2;
@@ -148,29 +224,67 @@ def root():
       --surface: #FEFEFE;
       --text: #202022;
       --text-secondary: #747277;
-      --border: #E5E5EA;
+      --border: #E5E6E9;
+      --shadow: 0 4px 24px rgba(92, 93, 226, 0.06);
+    }
+    html.dark {
+      --bg: #111217;
+      --surface: #1D2027;
+      --text: #F2F2F4;
+      --text-secondary: #A7A8B0;
+      --border: #30333D;
+      --primary-tint: rgba(92, 93, 226, 0.14);
+      --shadow: 0 4px 24px rgba(0, 0, 0, 0.35);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      background: var(--bg);
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(circle at 15% 12%, rgba(92, 93, 226, 0.09) 0%, rgba(230, 230, 245, 0.05) 28%, transparent 58%),
+        radial-gradient(circle at 82% 74%, rgba(32, 166, 83, 0.07) 0%, rgba(227, 238, 233, 0.06) 26%, transparent 60%),
+        var(--bg);
       color: var(--text);
       min-height: 100vh;
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 24px;
+      transition: background 0.22s ease, color 0.22s ease;
+    }
+    html.dark body {
+      background:
+        radial-gradient(circle at 15% 12%, rgba(92, 93, 226, 0.16) 0%, rgba(79, 85, 216, 0.07) 28%, transparent 58%),
+        radial-gradient(circle at 82% 74%, rgba(32, 166, 83, 0.10) 0%, rgba(32, 166, 83, 0.04) 28%, transparent 62%),
+        var(--bg);
     }
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 40px 36px;
-      max-width: 420px;
+      max-width: 440px;
       width: 100%;
-      box-shadow: 0 4px 24px rgba(92, 93, 226, 0.06);
+      box-shadow: var(--shadow);
       text-align: center;
+      position: relative;
     }
+    .theme-btn {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-secondary);
+      cursor: pointer;
+      font-size: 0.95rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .theme-btn:hover { background: var(--primary-tint); color: var(--primary); }
     .logo {
       width: 48px;
       height: 48px;
@@ -208,7 +322,28 @@ def root():
       font-size: 0.95rem;
       color: var(--text-secondary);
       line-height: 1.5;
-      margin-bottom: 28px;
+      margin-bottom: 20px;
+    }
+    .products {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: center;
+      margin-bottom: 24px;
+    }
+    .pill {
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      padding: 0.25rem 0.55rem;
+      border-radius: 999px;
+      background: var(--primary-tint);
+      color: var(--primary-deep);
+    }
+    html.dark .pill { color: #c5c6f5; }
+    .pill.green {
+      background: rgba(32, 166, 83, 0.12);
+      color: var(--accent-green);
     }
     .actions {
       display: flex;
@@ -234,7 +369,8 @@ def root():
       background: var(--primary-tint);
       color: var(--primary-deep);
     }
-    a.btn-secondary:hover { background: #d8d8f0; }
+    html.dark a.btn-secondary { color: #c5c6f5; }
+    a.btn-secondary:hover { filter: brightness(0.97); }
     .footer {
       margin-top: 28px;
       font-size: 0.75rem;
@@ -244,6 +380,7 @@ def root():
 </head>
 <body>
   <div class="card">
+    <button class="theme-btn" id="themeBtn" title="Toggle day / night" type="button">☾</button>
     <div class="logo" aria-hidden="true">
       <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
@@ -257,13 +394,39 @@ def root():
       <span class="status-dot"></span>
       API is running
     </div>
-    <p>Central identity for Editor, Project, Teams and future Collab tools.</p>
+    <p>Central identity for Editor, Project, Teams, Meet and future Collab tools.</p>
+    <div class="products">
+      <span class="pill">Editor</span>
+      <span class="pill">Project</span>
+      <span class="pill">Teams</span>
+      <span class="pill green">Meet</span>
+    </div>
     <div class="actions">
       <a class="btn btn-primary" href="/docs">Open API docs</a>
       <a class="btn btn-secondary" href="/health">Health check</a>
     </div>
     <div class="footer">accounts.collab.name.ng</div>
   </div>
+  <script>
+    (function () {
+      var key = 'accounts-theme';
+      var root = document.documentElement;
+      var btn = document.getElementById('themeBtn');
+      function apply(t) {
+        if (t === 'dark') root.classList.add('dark');
+        else root.classList.remove('dark');
+        btn.textContent = t === 'dark' ? '☀' : '☾';
+      }
+      var saved = localStorage.getItem(key);
+      if (!saved && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) saved = 'dark';
+      apply(saved === 'dark' ? 'dark' : 'light');
+      btn.addEventListener('click', function () {
+        var next = root.classList.contains('dark') ? 'light' : 'dark';
+        localStorage.setItem(key, next);
+        apply(next);
+      });
+    })();
+  </script>
 </body>
 </html>"""
 
@@ -304,7 +467,7 @@ def signup(body: SignupRequest, request: Request, response: Response, db: Sessio
         raise HTTPException(status_code=400, detail="Email or username already exists")
 
     # Grant access to all current products by default
-    for product in ("editor", "project", "teams"):
+    for product in ("editor", "project", "teams", "meet"):
         db.add(ProductAccess(user_id=user.id, product=product, role="member"))
     db.commit()
     db.refresh(user)
