@@ -99,7 +99,7 @@ postgresql://accounts:PASSWORD@postgres-xxxxx:5432/accounts
 | `COOKIE_DOMAIN`                 | `.collab.name.ng`                                    |
 | `COOKIE_SECURE`                 | `true`                                               |
 | `COOKIE_SAMESITE`               | `lax`                                                |
-| `CORS_ORIGINS`                  | `https://editor.collab.name.ng,https://project.collab.name.ng,https://teams.collab.name.ng,https://meet.collab.name.ng,https://crede.collab.name.ng,https://api.crede.collab.name.ng,https://accounts.collab.name.ng` |
+| `CORS_ORIGINS`                  | `https://editor.collab.name.ng,https://project.collab.name.ng,https://teams.collab.name.ng,https://meet.collab.name.ng,https://crede.collab.name.ng,https://api-crede.collab.name.ng,https://accounts.collab.name.ng` |
 | `ACCESS_TOKEN_EXPIRE_MINUTES`   | `60`                                                 |
 | `REFRESH_TOKEN_EXPIRE_DAYS`     | `30`                                                 |
 
@@ -121,7 +121,7 @@ project.collab.name.ng
 teams.collab.name.ng
 meet.collab.name.ng
 crede.collab.name.ng
-api.crede.collab.name.ng
+api-crede.collab.name.ng
 ```
 
 Set `COOKIE_DOMAIN=.collab.name.ng` so the `access_token` / `refresh_token` cookies are sent to every subdomain.  
@@ -178,5 +178,5 @@ To add a new default platform: append a `ProductDef(..., default=True)` in `app/
 `crede` is registered as a **default** product. Existing Collab users automatically receive Crede access the next time they hit `/auth/me`, login, or token refresh (backfill via `ensure_default_products`). No migration script is required for product grants.
 
 Frontend: `https://crede.collab.name.ng`  
-API: `https://api.crede.collab.name.ng`
+API: `https://api-crede.collab.name.ng`
 
