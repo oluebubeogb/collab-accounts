@@ -51,6 +51,12 @@ PRODUCTS: tuple[ProductDef, ...] = (
         description="Screen share and meeting rooms",
         default=True,
     ),
+    ProductDef(
+        slug="crede",
+        name="Crede",
+        description="Verified professional identity & smart CV generation",
+        default=True,
+    ),
     # Example non-default (not granted to everyone):
     # ProductDef(slug="labs", name="Labs", description="Experimental features", default=False),
 )

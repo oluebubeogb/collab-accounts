@@ -28,7 +28,7 @@ services:
       COOKIE_DOMAIN: ""
       COOKIE_SECURE: "false"
       COOKIE_SAMESITE: lax
-      CORS_ORIGINS: http://localhost:3000,http://localhost:5173,http://localhost:8008,http://localhost:1997
+      CORS_ORIGINS: http://localhost:3000,http://localhost:5173,http://localhost:8008,http://localhost:1997,http://localhost:3001
     depends_on:
       postgres:
         condition: service_healthy
