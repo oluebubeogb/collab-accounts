@@ -18,11 +18,14 @@ One account → Editor, Project, Teams, Meet, Crede, and future tools.
 
 ## Features
 
-- Sign up / Login / Logout
+- Sleek public landing (`/`) — login, signup, dashboard with app icons
+- Technical status page at `/hq` (not linked from the landing)
+- Sign up / Login (email **or** username) / Logout
 - `/auth/me` + profile update
 - Change password
-- Password reset (token flow – email wiring is optional)
-- Product access table (`editor`, `project`, `teams`, …)
+- Email verification with short 5-letter Nigerian-language codes
+- Password reset with the same short codes (never emails the real password)
+- Product access table (`editor`, `project`, `teams`, …) with dashboard links
 - Migration-friendly (`migrated_from` + `old_id` columns)
 - CORS + shared cookie domain for subdomains
 
@@ -40,8 +43,10 @@ One account → Editor, Project, Teams, Meet, Crede, and future tools.
 | GET    | `/auth/me`                   | required | Current user               |
 | PATCH  | `/auth/me`                   | required | Update profile             |
 | POST   | `/auth/change-password`      | required | Change password            |
-| POST   | `/auth/password-reset/request` | —      | Request reset token        |
-| POST   | `/auth/password-reset/confirm` | —      | Confirm new password       |
+| POST   | `/auth/password-reset/request` | —      | Request short reset code   |
+| POST   | `/auth/password-reset/confirm` | —      | Confirm with code + new pw |
+| POST   | `/auth/verify-email`           | required | Verify email with code   |
+| POST   | `/auth/verify-email/resend`    | required | Resend verification code |
 | GET    | `/auth/products`             | required | List product access        |
 | GET    | `/internal/users/{id}`       | internal | Resolve user by id         |
 | GET    | `/internal/users/by-email/{email}` | internal | Resolve by email     |

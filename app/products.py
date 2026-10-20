@@ -23,6 +23,8 @@ class ProductDef:
     name: str
     description: str = ""
     default: bool = True  # if True, auto-grant to all users
+    url: str = ""         # public app URL for dashboard links
+    icon: str = ""        # simple emoji or short label for UI
 
 
 # Central registry — edit this list when adding platforms to the suite.
@@ -32,30 +34,40 @@ PRODUCTS: tuple[ProductDef, ...] = (
         name="Editor",
         description="Collaborative document editor",
         default=True,
+        url="https://editor.collab.name.ng",
+        icon="📝",
     ),
     ProductDef(
         slug="project",
         name="Project",
         description="Research and project workspace",
         default=True,
+        url="https://project.collab.name.ng",
+        icon="📁",
     ),
     ProductDef(
         slug="teams",
         name="Teams",
         description="Team collaboration and channels",
         default=True,
+        url="https://teams.collab.name.ng",
+        icon="👥",
     ),
     ProductDef(
         slug="meet",
         name="Meet",
         description="Screen share and meeting rooms",
         default=True,
+        url="https://meet.collab.name.ng",
+        icon="🎥",
     ),
     ProductDef(
         slug="crede",
         name="Crede",
         description="Verified professional identity & smart CV generation",
         default=True,
+        url="https://crede.collab.name.ng",
+        icon="🪪",
     ),
     # Example non-default (not granted to everyone):
     # ProductDef(slug="labs", name="Labs", description="Experimental features", default=False),
@@ -139,6 +151,8 @@ def catalog_public() -> list[dict]:
             "name": p.name,
             "description": p.description,
             "default": p.default,
+            "url": p.url,
+            "icon": p.icon,
         }
         for p in PRODUCTS
     ]

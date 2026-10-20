@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Collab Accounts</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;650;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #5C5DE2;
+      --primary-deep: #4F55D8;
+      --primary-tint: #E6E6F5;
+      --soft-green: #E3EEE9;
+      --accent-green: #20A653;
+      --blue-gray: #447AA6;
+      --bg: #F4F5F7;
+      --surface: #FEFEFE;
+      --text: #202022;
+      --text-secondary: #747277;
+      --border: #E5E6E9;
+      --shadow: 0 4px 24px rgba(92, 93, 226, 0.06);
+    }
+    html.dark {
+      --bg: #111217;
+      --surface: #1D2027;
+      --text: #F2F2F4;
+      --text-secondary: #A7A8B0;
+      --border: #30333D;
+      --primary-tint: rgba(92, 93, 226, 0.14);
+      --shadow: 0 4px 24px rgba(0, 0, 0, 0.35);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(circle at 15% 12%, rgba(92, 93, 226, 0.09) 0%, rgba(230, 230, 245, 0.05) 28%, transparent 58%),
+        radial-gradient(circle at 82% 74%, rgba(32, 166, 83, 0.07) 0%, rgba(227, 238, 233, 0.06) 26%, transparent 60%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      transition: background 0.22s ease, color 0.22s ease;
+    }
+    html.dark body {
+      background:
+        radial-gradient(circle at 15% 12%, rgba(92, 93, 226, 0.16) 0%, rgba(79, 85, 216, 0.07) 28%, transparent 58%),
+        radial-gradient(circle at 82% 74%, rgba(32, 166, 83, 0.10) 0%, rgba(32, 166, 83, 0.04) 28%, transparent 62%),
+        var(--bg);
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 40px 36px;
+      max-width: 440px;
+      width: 100%;
+      box-shadow: var(--shadow);
+      text-align: center;
+      position: relative;
+    }
+    .theme-btn {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-secondary);
+      cursor: pointer;
+      font-size: 0.95rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .theme-btn:hover { background: var(--primary-tint); color: var(--primary); }
+    .logo {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-deep) 100%);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+    .logo svg { width: 26px; height: 26px; }
+    h1 {
+      font-size: 1.35rem;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+      margin-bottom: 6px;
+    }
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.85rem;
+      color: var(--accent-green);
+      font-weight: 500;
+      margin-bottom: 16px;
+    }
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-green);
+      box-shadow: 0 0 0 3px rgba(32, 166, 83, 0.2);
+    }
+    p {
+      font-size: 0.95rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+      margin-bottom: 20px;
+    }
+    .products {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: center;
+      margin-bottom: 24px;
+    }
+    .pill {
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      padding: 0.25rem 0.55rem;
+      border-radius: 999px;
+      background: var(--primary-tint);
+      color: var(--primary-deep);
+    }
+    html.dark .pill { color: #c5c6f5; }
+    .pill.green {
+      background: rgba(32, 166, 83, 0.12);
+      color: var(--accent-green);
+    }
+    .actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    a.btn {
+      display: block;
+      text-decoration: none;
+      padding: 12px 18px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 550;
+      transition: background 0.15s, transform 0.1s;
+    }
+    a.btn:active { transform: scale(0.98); }
+    a.btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+    a.btn-primary:hover { background: var(--primary-deep); }
+    a.btn-secondary {
+      background: var(--primary-tint);
+      color: var(--primary-deep);
+    }
+    html.dark a.btn-secondary { color: #c5c6f5; }
+    a.btn-secondary:hover { filter: brightness(0.97); }
+    .footer {
+      margin-top: 28px;
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <button class="theme-btn" id="themeBtn" title="Toggle day / night" type="button">☾</button>
+    <div class="logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+        <circle cx="9" cy="7" r="4"/>
+        <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+        <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+      </svg>
+    </div>
+    <h1>Collab Accounts</h1>
+    <div class="status">
+      <span class="status-dot"></span>
+      API is running
+    </div>
+    <p>Central identity for Editor, Project, Teams, Meet and future Collab tools.</p>
+    <div class="products">
+      <span class="pill">Editor</span>
+      <span class="pill">Project</span>
+      <span class="pill">Teams</span>
+      <span class="pill green">Meet</span>
+    </div>
+    <div class="actions">
+      <a class="btn btn-primary" href="/docs">Open API docs</a>
+      <a class="btn btn-secondary" href="/health">Health check</a>
+    </div>
+    <div class="footer">accounts.collab.name.ng</div>
+  </div>
+  <script>
+    (function () {
+      var key = 'accounts-theme';
+      var root = document.documentElement;
+      var btn = document.getElementById('themeBtn');
+      function apply(t) {
+        if (t === 'dark') root.classList.add('dark');
+        else root.classList.remove('dark');
+        btn.textContent = t === 'dark' ? '☀' : '☾';
+      }
+      var saved = localStorage.getItem(key);
+      if (!saved && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) saved = 'dark';
+      apply(saved === 'dark' ? 'dark' : 'light');
+      btn.addEventListener('click', function () {
+        var next = root.classList.contains('dark') ? 'light' : 'dark';
+        localStorage.setItem(key, next);
+        apply(next);
+      });
+    })();
+  </script>
+</body>
+</html>

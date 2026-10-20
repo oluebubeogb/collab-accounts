@@ -7,11 +7,11 @@ import re
 
 class SignupRequest(BaseModel):
     email: EmailStr
-    password: str = Field(min_length=6, max_length=128)
+    password: str = Field(min_length=5, max_length=128)
     display_name: str = Field(min_length=1, max_length=120, description="Full name")
     username: str = Field(min_length=3, max_length=64)
+    phone: str = Field(min_length=7, max_length=32, description="Phone number")
     date_of_birth: str | None = Field(default=None, description="YYYY-MM-DD")
-    phone: str | None = None
     country: str | None = Field(default=None, max_length=80)
     school: str | None = Field(default=None, max_length=160)
 
@@ -22,6 +22,16 @@ class SignupRequest(BaseModel):
         if not re.match(r"^[a-z0-9][a-z0-9_-]{2,62}$", v):
             raise ValueError("Username must be 3–63 chars, start with letter/number, only a-z 0-9 _ -")
         return v
+
+    @field_validator("phone")
+    @classmethod
+    def phone_format(cls, v: str) -> str:
+        v = v.strip()
+        # Allow + and digits / spaces / dashes
+        cleaned = re.sub(r"[\s\-()]", "", v)
+        if not re.match(r"^\+?[0-9]{7,15}$", cleaned):
+            raise ValueError("Phone must be 7–15 digits, optional leading +")
+        return cleaned
 
     @field_validator("date_of_birth")
     @classmethod
@@ -35,7 +45,8 @@ class SignupRequest(BaseModel):
 
 
 class LoginRequest(BaseModel):
-    email: EmailStr
+    """Login with email OR username."""
+    login: str = Field(min_length=1, max_length=255, description="Email or username")
     password: str
 
 
@@ -48,6 +59,14 @@ class TokenResponse(BaseModel):
 
 class RefreshRequest(BaseModel):
     refresh_token: str | None = None
+
+
+class EmailVerifyRequest(BaseModel):
+    code: str = Field(min_length=3, max_length=16, description="5-letter verification code")
+
+
+class EmailVerifyResend(BaseModel):
+    email: EmailStr | None = None  # optional if already logged in
 
 
 # ---------- User ----------
@@ -108,7 +127,7 @@ class UserUpdate(BaseModel):
 
 class PasswordChange(BaseModel):
     current_password: str
-    new_password: str = Field(min_length=6, max_length=128)
+    new_password: str = Field(min_length=5, max_length=128)
 
 
 class PasswordResetRequest(BaseModel):
@@ -116,8 +135,8 @@ class PasswordResetRequest(BaseModel):
 
 
 class PasswordResetConfirm(BaseModel):
-    token: str
-    new_password: str = Field(min_length=6, max_length=128)
+    code: str = Field(min_length=3, max_length=16, description="5-letter reset code")
+    new_password: str = Field(min_length=5, max_length=128)
 
 
 # ---------- Product access ----------
