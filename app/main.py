@@ -424,8 +424,12 @@ def change_password(
         raise HTTPException(status_code=400, detail="Current password is incorrect")
     user.password_hash = hash_password(body.new_password)
     user.updated_at = datetime.now(timezone.utc)
-    revoke_all_refresh_tokens(db, user.id)
+    db.add(user)
     db.commit()
+    db.refresh(user)
+    if not verify_password(body.new_password, user.password_hash):
+        raise HTTPException(status_code=500, detail="Password update failed verification — please try again")
+    revoke_all_refresh_tokens(db, user.id)
     return {"ok": True}
 
 
@@ -453,18 +457,35 @@ def password_reset_confirm(body: PasswordResetConfirm, db: Session = Depends(get
         )
         .first()
     )
-    if not row or row.expires_at.replace(tzinfo=timezone.utc) < datetime.now(timezone.utc):
+    expires = row.expires_at if row else None
+    if expires is not None and expires.tzinfo is None:
+        expires = expires.replace(tzinfo=timezone.utc)
+    if not row or expires is None or expires < datetime.now(timezone.utc):
         raise HTTPException(status_code=400, detail="Invalid or expired code")
 
     user = db.query(User).filter(User.id == row.user_id).first()
     if not user:
         raise HTTPException(status_code=400, detail="Invalid code")
 
-    user.password_hash = hash_password(body.new_password)
+    new_hash = hash_password(body.new_password)
+    # Persist password change FIRST in its own clear transaction path
+    user.password_hash = new_hash
     user.updated_at = datetime.now(timezone.utc)
     row.used = True
-    revoke_all_refresh_tokens(db, user.id)
+    db.add(user)
+    db.add(row)
     db.commit()
+
+    # Sanity: re-load and confirm the new hash is what we stored
+    db.refresh(user)
+    if not verify_password(body.new_password, user.password_hash):
+        raise HTTPException(
+            status_code=500,
+            detail="Password update failed verification — please try again",
+        )
+
+    # Invalidate sessions after password is safely stored
+    revoke_all_refresh_tokens(db, user.id)
     return {"ok": True}
 
 
