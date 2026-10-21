@@ -152,6 +152,30 @@ Original password hashes are preserved, so users can keep their existing passwor
 
 ---
 
+## Suite app integration (login from apps + shared session)
+
+Accounts supports both ways apps log users in:
+
+**A. Server-to-server (what Teams does today)**
+- `POST /auth/login` accepts `{"login": ...}` **or** `{"email": ...}` / `{"username": ...}` / `{"identifier": ...}` + `password`.
+- `POST /auth/signup` accepts `display_name` **or** `full_name` / `name`; `username` and `phone` are optional for apps (the landing form still requires them).
+- `GET /auth/me` with `Authorization: Bearer <access_token>`.
+- `POST /auth/refresh` with the cookie, a JSON body `{"refresh_token": "..."}`, or an `X-Refresh-Token` header.
+
+**B. Redirect to Accounts (hosted login)**
+- Send users to `https://accounts.collab.name.ng/login?next=<app url>` (also `/signup`, `/forgot-password`;
+  `redirect_uri`, `return_to`, `redirect`, `continue` work as aliases for `next`).
+- Already signed in → instant 302 back to the app with fresh shared cookies.
+- Not signed in → the normal landing form; after login / signup the user is sent back to `next`.
+- `GET /auth/continue?next=...` → back to the app if signed in, otherwise to `/login?next=...`.
+- `GET /logout?next=...` → clears the shared cookies and returns to the app.
+- Only relative paths, hosts in `CORS_ORIGINS`, product catalog URLs, `ALLOWED_REDIRECT_HOSTS`
+  and `*.COOKIE_DOMAIN` are accepted as `next` (no open redirects).
+
+**Session check from the browser**
+- `GET /auth/session` (with `credentials: 'include'`) → `{authenticated, user}`; never 401.
+- `/auth/me` and `/auth/session` silently renew an expired access token using the refresh cookie.
+
 ## Next steps for the three tools
 
 1. Point their login/signup UI to `https://accounts.collab.name.ng`

@@ -15,6 +15,13 @@ class Settings(BaseSettings):
     cookie_samesite: str = "lax"     # lax | strict | none
 
     cors_origins: str = "http://localhost:3000,http://localhost:5173,http://localhost:8008,http://localhost:1880"
+    # Optional regex for extra allowed CORS origins. If empty and COOKIE_DOMAIN is set,
+    # every https subdomain of COOKIE_DOMAIN is allowed automatically.
+    cors_origin_regex: str = ""
+
+    # Extra hosts suite apps may be sent back to after login (comma separated).
+    # Hosts from CORS_ORIGINS, the product catalog and *.COOKIE_DOMAIN are always allowed.
+    allowed_redirect_hosts: str = ""
 
     # Optional email (can be empty for now)
     smtp_host: str = ""
@@ -26,7 +33,25 @@ class Settings(BaseSettings):
 
     @property
     def cors_origins_list(self) -> list[str]:
-        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+        return [o.strip().rstrip("/") for o in self.cors_origins.split(",") if o.strip()]
+
+    @property
+    def cookie_parent_domain(self) -> str:
+        return (self.cookie_domain or "").strip().lstrip(".").lower()
+
+    @property
+    def effective_cors_origin_regex(self) -> str | None:
+        if self.cors_origin_regex.strip():
+            return self.cors_origin_regex.strip()
+        parent = self.cookie_parent_domain
+        if parent:
+            import re as _re
+            return r"https://([a-z0-9-]+\.)*" + _re.escape(parent)
+        return None
+
+    @property
+    def allowed_redirect_hosts_list(self) -> list[str]:
+        return [h.strip().lower() for h in self.allowed_redirect_hosts.split(",") if h.strip()]
 
 
 @lru_cache

@@ -4,7 +4,10 @@ from datetime import datetime, timezone, timedelta
 
 from fastapi import FastAPI, Depends, HTTPException, status, Response, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
+from urllib.parse import urlparse, quote
+import logging
+import re
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 
@@ -47,11 +50,17 @@ from app.security import (
 import secrets
 
 settings = get_settings()
+logger = logging.getLogger("collab.accounts")
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
+    if not settings.cookie_domain:
+        logger.warning(
+            "COOKIE_DOMAIN is empty: session cookies are host-only and suite apps on other "
+            "subdomains will NOT see the Accounts login. Set COOKIE_DOMAIN=.collab.name.ng in production."
+        )
     yield
 
 
@@ -75,17 +84,30 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins_list,
+    # Also allow any https://*.COOKIE_DOMAIN suite app (or CORS_ORIGIN_REGEX) so new apps
+    # can call /auth/* with credentials without editing CORS_ORIGINS every time.
+    allow_origin_regex=settings.effective_cors_origin_regex,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 
+def _cookie_samesite() -> str:
+    v = (settings.cookie_samesite or "lax").strip().lower()
+    return v if v in ("lax", "strict", "none") else "lax"
+
+
+def _cookie_secure() -> bool:
+    # Browsers reject SameSite=None cookies that are not Secure.
+    return True if _cookie_samesite() == "none" else settings.cookie_secure
+
+
 def _set_auth_cookies(response: Response, access_token: str, refresh_token: str) -> None:
     common = {
         "httponly": True,
-        "secure": settings.cookie_secure,
-        "samesite": settings.cookie_samesite,
+        "secure": _cookie_secure(),
+        "samesite": _cookie_samesite(),
         "domain": settings.cookie_domain or None,
         "path": "/",
     }
@@ -109,7 +131,104 @@ def _clear_auth_cookies(response: Response) -> None:
             key=key,
             domain=settings.cookie_domain or None,
             path="/",
+            secure=_cookie_secure(),
+            httponly=True,
+            samesite=_cookie_samesite(),
         )
+
+
+# ---------- Suite app return-URL handling ----------
+
+_NEXT_PARAMS = ("next", "redirect_uri", "redirect_url", "redirect", "return_to", "returnTo", "return_url", "continue", "callback")
+
+
+def _allowed_redirect_hosts() -> set[str]:
+    hosts: set[str] = set(settings.allowed_redirect_hosts_list)
+    for origin in settings.cors_origins_list:
+        h = urlparse(origin).hostname
+        if h:
+            hosts.add(h.lower())
+    from app.products import PRODUCTS
+    for p in PRODUCTS:
+        h = urlparse(p.url).hostname if p.url else None
+        if h:
+            hosts.add(h.lower())
+    app_host = urlparse(settings.app_url).hostname
+    if app_host:
+        hosts.add(app_host.lower())
+    return hosts
+
+
+def _safe_next(url: str | None) -> str | None:
+    """Return url if it is safe to redirect to (relative path or a known suite host), else None."""
+    if not url:
+        return None
+    url = url.strip()
+    if not url or "\\" in url or any(c in url for c in "\r\n\t"):
+        return None
+    if url.startswith("/") and not url.startswith("//"):
+        return url
+    parsed = urlparse(url)
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        return None
+    host = parsed.hostname.lower()
+    if host in _allowed_redirect_hosts():
+        return url
+    parent = settings.cookie_parent_domain
+    if parent and (host == parent or host.endswith("." + parent)):
+        return url
+    return None
+
+
+def _next_from_request(request: Request) -> str | None:
+    for key in _NEXT_PARAMS:
+        v = request.query_params.get(key)
+        if v:
+            return _safe_next(v)
+    return None
+
+
+def _session_user(request: Request, response: Response, db: Session) -> User | None:
+    """
+    Resolve the browser session: valid access token first, otherwise silently
+    rotate the refresh-token cookie and set fresh cookies on `response`.
+    This is what lets a user who logged in on Accounts be recognised by suite
+    apps even after the short-lived access token has expired.
+    """
+    from app.security import decode_access_token
+    token = None
+    auth = request.headers.get("Authorization")
+    if auth and auth.startswith("Bearer "):
+        token = auth[7:]
+    if not token:
+        token = request.cookies.get("access_token")
+    if token:
+        uid = decode_access_token(token)
+        if uid:
+            user = db.query(User).filter(User.id == uid, User.is_active == True).first()  # noqa: E712
+            if user:
+                return user
+    raw = request.cookies.get("refresh_token")
+    if raw:
+        user = get_user_from_refresh(db, raw)
+        if user:
+            revoke_refresh_token(db, raw)
+            access, _ = create_access_token(user.id)
+            ua = request.headers.get("user-agent")
+            ip = request.client.host if request.client else None
+            new_refresh = create_refresh_token(db, user.id, user_agent=ua, ip=ip)
+            _set_auth_cookies(response, access, new_refresh)
+            request.state.new_access_token = access
+            return user
+    return None
+
+
+def _redirect_with_cookies(url: str, source: Response) -> RedirectResponse:
+    r = RedirectResponse(url, status_code=302)
+    for k, v in source.headers.items():
+        if k.lower() == "set-cookie":
+            r.headers.append("set-cookie", v)
+    return r
 
 
 def _user_out(user: User, db: Session) -> UserOut:
@@ -255,10 +374,66 @@ def _load_html(name: str) -> str:
     return (_APP_DIR / name).read_text(encoding="utf-8")
 
 
+def _landing_or_redirect(request: Request, db: Session):
+    """
+    Serve the landing page. If a suite app sent the user here with a return URL
+    (?next= / ?redirect_uri= / ?return_to= …) and the user already has a session,
+    bounce straight back to the app with fresh shared cookies.
+    """
+    nxt = _next_from_request(request)
+    if nxt:
+        tmp = Response()
+        user = _session_user(request, tmp, db)
+        if user:
+            return _redirect_with_cookies(nxt, tmp)
+    return HTMLResponse(_load_html("templates_landing.html"))
+
+
 @app.get("/", response_class=HTMLResponse)
-def root():
+def root(request: Request, db: Session = Depends(get_db)):
     """Sleek public landing: login / signup / dashboard. Does not mention /hq."""
-    return _load_html("templates_landing.html")
+    return _landing_or_redirect(request, db)
+
+
+# Friendly entry points suite apps can link to, e.g.
+#   https://accounts.collab.name.ng/login?next=https://teams.collab.name.ng/dashboard
+@app.get("/login", response_class=HTMLResponse, include_in_schema=False)
+@app.get("/signin", response_class=HTMLResponse, include_in_schema=False)
+@app.get("/signup", response_class=HTMLResponse, include_in_schema=False)
+@app.get("/register", response_class=HTMLResponse, include_in_schema=False)
+@app.get("/forgot", response_class=HTMLResponse, include_in_schema=False)
+@app.get("/forgot-password", response_class=HTMLResponse, include_in_schema=False)
+@app.get("/reset-password", response_class=HTMLResponse, include_in_schema=False)
+def landing_aliases(request: Request, db: Session = Depends(get_db)):
+    return _landing_or_redirect(request, db)
+
+
+@app.get("/auth/continue", include_in_schema=False)
+@app.get("/auth/authorize", include_in_schema=False)
+def auth_continue(request: Request, db: Session = Depends(get_db)):
+    """
+    Send a signed-in user back to the suite app that asked for login.
+    Not signed in → landing login form, keeping the return URL.
+    """
+    nxt = _next_from_request(request)
+    tmp = Response()
+    user = _session_user(request, tmp, db)
+    if not user:
+        q = f"?next={quote(nxt, safe='')}" if nxt else ""
+        return RedirectResponse(f"/login{q}", status_code=302)
+    return _redirect_with_cookies(nxt or "/", tmp)
+
+
+@app.get("/logout", include_in_schema=False)
+def logout_redirect(request: Request, db: Session = Depends(get_db)):
+    """Browser logout for suite apps: clears shared cookies, then returns to ?next= (or /)."""
+    nxt = _next_from_request(request) or "/"
+    r = RedirectResponse(nxt, status_code=302)
+    raw = request.cookies.get("refresh_token")
+    if raw:
+        revoke_refresh_token(db, raw)
+    _clear_auth_cookies(r)
+    return r
 
 
 @app.get("/hq", response_class=HTMLResponse, include_in_schema=False)
@@ -336,15 +511,18 @@ def login(body: LoginRequest, request: Request, response: Response, db: Session 
 
 
 @app.post("/auth/refresh", response_model=TokenResponse)
-def refresh(request: Request, response: Response, db: Session = Depends(get_db)):
+async def refresh(request: Request, response: Response, db: Session = Depends(get_db)):
     raw = request.cookies.get("refresh_token")
     if not raw:
-        # also accept body
+        # also accept JSON body {"refresh_token": "..."} or X-Refresh-Token header (server-side apps)
+        raw = request.headers.get("X-Refresh-Token")
+    if not raw:
         try:
-            data = request._json if hasattr(request, "_json") else None
+            data = await request.json()
+            if isinstance(data, dict):
+                raw = data.get("refresh_token")
         except Exception:
-            data = None
-        raw = None
+            raw = None
 
     if not raw:
         # fallback: try Authorization is not used for refresh; cookie preferred
@@ -369,8 +547,28 @@ def logout(request: Request, response: Response, db: Session = Depends(get_db)):
 
 
 @app.get("/auth/me", response_model=UserOut)
-def me(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def me(request: Request, response: Response, db: Session = Depends(get_db)):
+    """
+    Current user. Accepts `Authorization: Bearer <access_token>` (server-to-server,
+    e.g. Teams) or the shared `access_token` cookie. If the access token has expired
+    but the browser still has a valid refresh cookie, the session is renewed silently.
+    """
+    user = _session_user(request, response, db)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
     return _user_out(user, db)
+
+
+@app.get("/auth/session")
+def session_status(request: Request, response: Response, db: Session = Depends(get_db)):
+    """
+    Non-throwing session check for suite apps (browser fetch with credentials: 'include').
+    Returns {authenticated: false} instead of 401 so apps can decide to redirect to /login.
+    """
+    user = _session_user(request, response, db)
+    if not user:
+        return {"authenticated": False, "user": None}
+    return {"authenticated": True, "user": _user_out(user, db)}
 
 
 # ---------- Profile ----------

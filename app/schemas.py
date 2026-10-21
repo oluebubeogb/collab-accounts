@@ -1,23 +1,47 @@
 from datetime import datetime
-from pydantic import BaseModel, EmailStr, Field, field_validator
+from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
 import re
 
 
 # ---------- Auth ----------
 
 class SignupRequest(BaseModel):
+    """
+    Signup used by BOTH the Accounts landing page and suite apps (Teams, Editor, …).
+
+    The landing page always sends display_name + username + phone, but suite apps
+    were built against the earlier, smaller contract (email + password + name),
+    so username / phone are optional here and `full_name` / `name` are accepted
+    as aliases for `display_name`. The landing form still requires them in the UI.
+    """
     email: EmailStr
     password: str = Field(min_length=5, max_length=128)
     display_name: str = Field(min_length=1, max_length=120, description="Full name")
-    username: str = Field(min_length=3, max_length=64)
-    phone: str = Field(min_length=7, max_length=32, description="Phone number")
+    username: str | None = Field(default=None, max_length=64)
+    phone: str | None = Field(default=None, max_length=32, description="Phone number")
     date_of_birth: str | None = Field(default=None, description="YYYY-MM-DD")
     country: str | None = Field(default=None, max_length=80)
     school: str | None = Field(default=None, max_length=160)
 
+    @model_validator(mode="before")
+    @classmethod
+    def _accept_app_aliases(cls, data):
+        if isinstance(data, dict):
+            data = dict(data)
+            if not data.get("display_name"):
+                for alias in ("full_name", "fullName", "name", "displayName"):
+                    if data.get(alias):
+                        data["display_name"] = data[alias]
+                        break
+            if not data.get("display_name") and isinstance(data.get("email"), str) and "@" in data["email"]:
+                data["display_name"] = data["email"].split("@")[0]
+        return data
+
     @field_validator("username")
     @classmethod
-    def username_format(cls, v: str) -> str:
+    def username_format(cls, v: str | None) -> str | None:
+        if v is None or v.strip() == "":
+            return None
         v = v.strip().lower()
         if not re.match(r"^[a-z0-9][a-z0-9_-]{2,62}$", v):
             raise ValueError("Username must be 3–63 chars, start with letter/number, only a-z 0-9 _ -")
@@ -25,7 +49,9 @@ class SignupRequest(BaseModel):
 
     @field_validator("phone")
     @classmethod
-    def phone_format(cls, v: str) -> str:
+    def phone_format(cls, v: str | None) -> str | None:
+        if v is None or v.strip() == "":
+            return None
         v = v.strip()
         # Allow + and digits / spaces / dashes
         cleaned = re.sub(r"[\s\-()]", "", v)
@@ -45,9 +71,25 @@ class SignupRequest(BaseModel):
 
 
 class LoginRequest(BaseModel):
-    """Login with email OR username."""
+    """
+    Login with email OR username.
+
+    The landing page sends `login`; suite apps (e.g. Teams `accounts_login`) send
+    `email` — the original contract. Accept every common field name so both work.
+    """
     login: str = Field(min_length=1, max_length=255, description="Email or username")
     password: str
+
+    @model_validator(mode="before")
+    @classmethod
+    def _accept_app_aliases(cls, data):
+        if isinstance(data, dict) and not data.get("login"):
+            data = dict(data)
+            for alias in ("email", "username", "identifier", "email_or_username", "user"):
+                if isinstance(data.get(alias), str) and data[alias].strip():
+                    data["login"] = data[alias]
+                    break
+        return data
 
 
 class TokenResponse(BaseModel):

@@ -325,6 +325,19 @@
       }
       return data;
     }
+    // ---- Suite app return URL (?next= / ?redirect_uri= / ?return_to= …) ----
+    var NEXT_KEYS = ['next','redirect_uri','redirect_url','redirect','return_to','returnTo','return_url','continue','callback'];
+    var qs = new URLSearchParams(window.location.search);
+    var nextUrl = null;
+    NEXT_KEYS.forEach(function (k) { if (!nextUrl && qs.get(k)) nextUrl = qs.get(k); });
+    function continueToApp() {
+      // Server validates the URL against the suite allow-list and refreshes shared cookies.
+      window.location.href = '/auth/continue?next=' + encodeURIComponent(nextUrl);
+    }
+    function afterAuth(user) {
+      if (nextUrl) { continueToApp(); return; }
+      renderDash(user);
+    }
     var catalogCache = null;
     async function getCatalog() {
       if (catalogCache) return catalogCache;
@@ -366,7 +379,7 @@
     async function loadMe() {
       try {
         var user = await api('/auth/me');
-        renderDash(user);
+        afterAuth(user);
         return user;
       } catch (e) {
         document.getElementById('authCard').classList.remove('hidden');
@@ -383,7 +396,7 @@
           method: 'POST',
           body: { login: document.getElementById('loginId').value.trim(), password: document.getElementById('loginPw').value },
         });
-        renderDash(data.user);
+        afterAuth(data.user);
       } catch (err) { showMsg(err.message, 'error'); }
       finally { btn.disabled = false; }
     });
@@ -455,7 +468,22 @@
       document.getElementById('authCard').classList.remove('hidden');
       clearMsg(); showOnly('loginForm');
     });
-    loadMe();
+    // Deep links: /signup, /register → sign-up tab; /forgot, /forgot-password, /reset-password → reset form
+    var path = window.location.pathname.replace(/\/+$/, '');
+    function initialForm() {
+      if (path === '/signup' || path === '/register' || qs.get('tab') === 'signup') showOnly('signupForm');
+      else if (path === '/forgot' || path === '/forgot-password' || path === '/reset-password') showOnly('resetRequestForm');
+    }
+    loadMe().then(function (user) {
+      if (!user) {
+        initialForm();
+        if (nextUrl) {
+          var host = '';
+          try { host = new URL(nextUrl, window.location.origin).hostname; } catch (e) {}
+          if (host && host !== window.location.hostname) showMsg('Sign in to continue to ' + host, 'info');
+        }
+      }
+    });
   })();
   </script>
 </body>
