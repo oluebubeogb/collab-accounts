@@ -58,3 +58,18 @@ Session sharing had two weak points as well:
 - Headless Chrome: direct login shows the dashboard with 5 apps. App-initiated login returns to Teams `/dashboard`.
   Signup + "continue without verifying" with `next` returns to Teams. `/signup` and `/forgot-password` open the right forms.
 - Not tested: Postgres (SQLite used locally), real SMTP, real HTTPS/Secure cookies, other suite apps (Editor, Project, Meet, Crede), whose code was not provided.
+
+## Profile pictures (avatar upload)
+
+- `POST /auth/me/avatar` (multipart `file`): JPG/PNG/WebP/GIF up to `AVATAR_MAX_MB` (8).
+  Pillow EXIF-rotates, centre-crops and resizes to **256×256 WebP**, stores it and sets
+  `users.avatar_url` to an absolute URL. Replacing deletes the previous file.
+- `DELETE /auth/me/avatar` clears it; apps fall back to initials on `avatar_color`.
+- `GET /avatars/{name}` serves local avatars (immutable cache, CORS `*`, CORP cross-origin).
+- Storage: local disk (`AVATAR_DIR`, default `/app/data/avatars`, Docker volume) or S3/R2/MinIO
+  when `S3_BUCKET` is set (`S3_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`,
+  `S3_PREFIX`, `S3_PUBLIC_URL`).
+- `PATCH /auth/me` now rejects non-http(s) `avatar_url` values.
+- Landing dashboard gains a Profile card: photo upload/remove, name, username, bio.
+- Uvicorn runs with `--proxy-headers` so derived avatar URLs are https behind Coolify.
+- No changes to login, cookies, refresh, `/auth/continue` or `?next=` handling.

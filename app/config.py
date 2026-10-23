@@ -31,6 +31,20 @@ class Settings(BaseSettings):
     email_from: str = "noreply@collab.name.ng"
     app_url: str = "https://accounts.collab.name.ng"
 
+    # Profile pictures (256px WebP). Local disk by default; S3 when S3_BUCKET is set.
+    avatar_dir: str = "/app/data/avatars"
+    avatar_max_mb: int = 8
+    # Public base URL for locally stored avatars, e.g. https://accounts.collab.name.ng
+    # (empty = derived from the request, honouring X-Forwarded-* via --proxy-headers)
+    avatar_base_url: str = ""
+    s3_bucket: str = ""
+    s3_prefix: str = "avatars"
+    s3_endpoint: str = ""
+    s3_region: str = ""
+    s3_access_key: str = ""
+    s3_secret_key: str = ""
+    s3_public_url: str = ""   # CDN / public bucket URL, e.g. https://cdn.collab.name.ng
+
     @property
     def cors_origins_list(self) -> list[str]:
         return [o.strip().rstrip("/") for o in self.cors_origins.split(",") if o.strip()]

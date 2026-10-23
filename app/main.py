@@ -2,7 +2,9 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from datetime import datetime, timezone, timedelta
 
-from fastapi import FastAPI, Depends, HTTPException, status, Response, Request
+from fastapi import FastAPI, Depends, HTTPException, status, Response, Request, UploadFile, File
+from fastapi.responses import FileResponse
+from app import avatars
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, RedirectResponse
 from urllib.parse import urlparse, quote
@@ -602,6 +604,8 @@ def update_me(
     if body.avatar_color is not None:
         user.avatar_color = body.avatar_color
     if body.avatar_url is not None:
+        if body.avatar_url and not re.match(r"^(https?://|/)", body.avatar_url):
+            raise HTTPException(status_code=400, detail="avatar_url must be an http(s) URL")
         user.avatar_url = body.avatar_url or None
     if body.bio is not None:
         user.bio = body.bio
@@ -610,6 +614,75 @@ def update_me(
     db.commit()
     db.refresh(user)
     return _user_out(user, db)
+
+
+# ---------- Profile picture ----------
+
+def _require_session(request: Request, response: Response, db: Session) -> User:
+    user = _session_user(request, response, db)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    return user
+
+
+@app.post("/auth/me/avatar", response_model=UserOut)
+async def upload_avatar(request: Request, response: Response, file: UploadFile = File(...),
+                        db: Session = Depends(get_db)):
+    """
+    Upload a profile picture (multipart field `file`). The image is centre-cropped,
+    resized to 256x256 and stored as WebP. Returns the updated user; `avatar_url`
+    is an absolute URL every suite app (Teams, Editor, …) can display.
+    """
+    user = _require_session(request, response, db)
+    limit = settings.avatar_max_mb * 1024 * 1024
+    data = await file.read(limit + 1)
+    if len(data) > limit:
+        raise HTTPException(status_code=413, detail=f"Image is larger than {settings.avatar_max_mb} MB")
+    if not data:
+        raise HTTPException(status_code=400, detail="Empty file")
+    try:
+        webp = avatars.process(data)
+    except avatars.AvatarError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    old = user.avatar_url
+    try:
+        user.avatar_url = avatars.save(user.id, webp, str(request.base_url))
+    except Exception:
+        logger.exception("avatar storage failed")
+        raise HTTPException(status_code=503, detail="Could not store the image right now")
+    user.updated_at = datetime.now(timezone.utc)
+    db.commit()
+    db.refresh(user)
+    if old and old != user.avatar_url:
+        avatars.delete(old, user.id)
+    return _user_out(user, db)
+
+
+@app.delete("/auth/me/avatar", response_model=UserOut)
+def delete_avatar(request: Request, response: Response, db: Session = Depends(get_db)):
+    """Remove the profile picture; apps fall back to initials on avatar_color."""
+    user = _require_session(request, response, db)
+    old = user.avatar_url
+    user.avatar_url = None
+    user.updated_at = datetime.now(timezone.utc)
+    db.commit()
+    db.refresh(user)
+    avatars.delete(old, user.id)
+    return _user_out(user, db)
+
+
+@app.get("/avatars/{name}", include_in_schema=False)
+def serve_avatar(name: str):
+    if not avatars.NAME_RE.match(name):
+        raise HTTPException(status_code=404)
+    path = avatars.local_dir() / name
+    if not path.is_file():
+        raise HTTPException(status_code=404)
+    return FileResponse(path, media_type="image/webp", headers={
+        "Cache-Control": "public, max-age=31536000, immutable",
+        "Access-Control-Allow-Origin": "*",
+        "Cross-Origin-Resource-Policy": "cross-origin",
+    })
 
 
 @app.post("/auth/change-password")

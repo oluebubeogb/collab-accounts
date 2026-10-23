@@ -104,6 +104,16 @@
       width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center;
       justify-content: center; color: #fff; font-weight: 650; font-size: 0.95rem; flex-shrink: 0;
     }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; display: block; }
+    .avatar { overflow: hidden; }
+    .profile-box { border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 18px; background: var(--bg); }
+    .profile-top { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
+    .avatar.lg { width: 72px; height: 72px; border-radius: 20px; font-size: 1.6rem; position: relative; }
+    .av-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .btn-sm { width: auto !important; padding: 8px 12px !important; font-size: 0.8rem !important; margin: 0 !important; }
+    .hint { font-size: 0.74rem; color: var(--text-secondary); margin-top: 6px; }
+    .avatar.busy::after { content: ""; position: absolute; inset: 0; background: rgba(0,0,0,.35); }
+    .user-chip { cursor: pointer; }
     .user-meta { min-width: 0; }
     .user-meta .name { font-weight: 650; font-size: 0.95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .user-meta .sub { font-size: 0.78rem; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -246,6 +256,27 @@
       <div id="verifyBanner" class="verify-banner hidden">
         Email not verified. <button type="button" class="linkish" id="showVerify" style="display:inline;width:auto;margin:0">Enter code</button>
       </div>
+      <div class="section-label">Profile</div>
+      <div class="profile-box" id="profileBox">
+        <div id="pmsg" class="msg"></div>
+        <div class="profile-top">
+          <div class="avatar lg" id="avatarLg">?</div>
+          <div>
+            <div class="av-actions">
+              <label class="btn btn-primary btn-sm" for="avatarFile" id="avatarUploadBtn">Upload photo</label>
+              <input type="file" id="avatarFile" accept="image/jpeg,image/png,image/webp,image/gif" hidden />
+              <button type="button" class="btn btn-ghost btn-sm hidden" id="avatarRemove">Remove</button>
+            </div>
+            <div class="hint">Square crop, 256px. JPG, PNG, WebP or GIF up to 8 MB. Shown in Teams and every Collab app.</div>
+          </div>
+        </div>
+        <form id="profileForm" autocomplete="off">
+          <div class="field"><label for="pfName">Full name</label><input id="pfName" type="text" maxlength="120" required /></div>
+          <div class="field"><label for="pfUsername">Username</label><input id="pfUsername" type="text" maxlength="64" pattern="[a-z0-9][a-z0-9_\-]{2,62}" /></div>
+          <div class="field"><label for="pfBio">Bio</label><input id="pfBio" type="text" maxlength="280" placeholder="A line about you" /></div>
+          <button class="btn btn-primary btn-sm" type="submit" id="pfSave">Save profile</button>
+        </form>
+      </div>
       <div class="section-label">Your apps</div>
       <div class="apps" id="appsGrid"></div>
     </div>
@@ -345,15 +376,68 @@
       catalogCache = data.products || data || [];
       return catalogCache;
     }
+    function pMsg(text, kind) {
+      var el = document.getElementById('pmsg');
+      if (!text) { el.className = 'msg'; el.textContent = ''; el.style.display = 'none'; return; }
+      el.className = 'msg ' + (kind || ''); el.textContent = text; el.style.display = 'block';
+    }
+    function paintAvatar(el, user, name) {
+      el.style.background = user.avatar_color || '#5C5DE2';
+      el.textContent = '';
+      if (user.avatar_url) {
+        var img = new Image();
+        img.alt = '';
+        img.src = user.avatar_url;
+        img.onerror = function () { el.textContent = (name.charAt(0) || '?').toUpperCase(); };
+        el.appendChild(img);
+      } else {
+        el.textContent = (name.charAt(0) || '?').toUpperCase();
+      }
+    }
+    document.getElementById('avatarFile').addEventListener('change', async function (e) {
+      var f = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!f) return;
+      pMsg('');
+      if (f.size > 8 * 1024 * 1024) { pMsg('That image is over 8 MB.', 'error'); return; }
+      var lg = document.getElementById('avatarLg'); lg.classList.add('busy');
+      try {
+        var fd = new FormData(); fd.append('file', f);
+        var res = await fetch('/auth/me/avatar', { method: 'POST', body: fd, credentials: 'include' });
+        var data = null; try { data = await res.json(); } catch (x) {}
+        if (!res.ok) throw new Error((data && data.detail) || 'Upload failed');
+        renderDash(data); pMsg('Profile picture updated.', 'ok');
+      } catch (err) { pMsg(err.message, 'error'); }
+      finally { lg.classList.remove('busy'); }
+    });
+    document.getElementById('avatarRemove').addEventListener('click', async function () {
+      pMsg('');
+      try { renderDash(await api('/auth/me/avatar', { method: 'DELETE' })); pMsg('Profile picture removed.', 'ok'); }
+      catch (err) { pMsg(err.message, 'error'); }
+    });
+    document.getElementById('profileForm').addEventListener('submit', async function (e) {
+      e.preventDefault(); pMsg('');
+      var b = document.getElementById('pfSave'); b.disabled = true;
+      try {
+        var body = { display_name: document.getElementById('pfName').value.trim(), bio: document.getElementById('pfBio').value.trim() };
+        var un = document.getElementById('pfUsername').value.trim().toLowerCase();
+        if (un) body.username = un;
+        renderDash(await api('/auth/me', { method: 'PATCH', body: body })); pMsg('Profile saved.', 'ok');
+      } catch (err) { pMsg(err.message, 'error'); }
+      finally { b.disabled = false; }
+    });
     function renderDash(user) {
       document.getElementById('authCard').classList.add('hidden');
       document.getElementById('dashCard').classList.remove('hidden');
       var name = user.display_name || user.username || user.email;
       document.getElementById('dashName').textContent = name;
       document.getElementById('dashSub').textContent = '@' + (user.username || '') + (user.email_verified ? '' : ' · unverified');
-      var av = document.getElementById('avatar');
-      av.style.background = user.avatar_color || '#5C5DE2';
-      av.textContent = (name.charAt(0) || '?').toUpperCase();
+      paintAvatar(document.getElementById('avatar'), user, name);
+      paintAvatar(document.getElementById('avatarLg'), user, name);
+      document.getElementById('avatarRemove').classList.toggle('hidden', !user.avatar_url);
+      document.getElementById('pfName').value = user.display_name || '';
+      document.getElementById('pfUsername').value = user.username || '';
+      document.getElementById('pfBio').value = user.bio || '';
       document.getElementById('verifyBanner').classList.toggle('hidden', !!user.email_verified);
       getCatalog().then(function (catalog) {
         var grid = document.getElementById('appsGrid');
