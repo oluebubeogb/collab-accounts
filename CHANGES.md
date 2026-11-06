@@ -73,3 +73,16 @@ Session sharing had two weak points as well:
 - Landing dashboard gains a Profile card: photo upload/remove, name, username, bio.
 - Uvicorn runs with `--proxy-headers` so derived avatar URLs are https behind Coolify.
 - No changes to login, cookies, refresh, `/auth/continue` or `?next=` handling.
+
+
+---
+
+# Update 2026-11-06 — Premium UI + Decks/Venue + SMTP polish
+
+- Redesigned sign-in / sign-up / dashboard UI with generous vertical padding, soft-background icons, hover lift animations, and a modern suite aesthetic.
+- Moved profile editing to a dedicated Edit profile page (name, username, phone, DOB, country, school/org, bio, avatar). Email remains immutable.
+- Password change now lives on the edit page and requires the current password; confirmation email is sent on success.
+- Homepage products: Teams → Decks (decks.collab.name.ng), Meet → Venue (venue.collab.name.ng).
+- Custom Collab mark (interlocking nodes gradient) used as favicon / title-bar icon and brand logo.
+- SMTP already wired for verification & reset; added password-changed notification. Configure SMTP_* in environment (empty host = log-only dev mode).
+

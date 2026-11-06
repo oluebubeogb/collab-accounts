@@ -36,7 +36,7 @@ from app.schemas import (
     GrantProductAccess,
     EmailVerifyRequest,
 )
-from app.email_util import generate_code, send_welcome_and_verify, send_password_reset_code
+from app.email_util import generate_code, send_welcome_and_verify, send_password_reset_code, send_password_changed
 from app.security import (
     hash_password,
     verify_password,
@@ -68,7 +68,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="Collab Accounts",
-    description="Central identity service for Collab Workspace (Editor, Project, Teams, Meet, …)",
+    description="Central identity service for Collab Workspace (Editor, Project, Decks, Venue, …)",
     version="1.0.0",
     lifespan=lifespan,
     docs_url="/docs",
@@ -701,6 +701,7 @@ def change_password(
     if not verify_password(body.new_password, user.password_hash):
         raise HTTPException(status_code=500, detail="Password update failed verification — please try again")
     revoke_all_refresh_tokens(db, user.id)
+    send_password_changed(user.email, user.display_name)
     return {"ok": True}
 
 

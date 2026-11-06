@@ -3,7 +3,7 @@
 Central identity service for the Collab Workspace  
 **Domain:** `accounts.collab.name.ng`
 
-One account → Editor, Project, Teams, Meet, Crede, and future tools.
+One account → Editor, Project, Decks, Venue, Crede, and future tools.
 
 ---
 

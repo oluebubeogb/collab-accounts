@@ -116,3 +116,25 @@ def send_password_reset_code(to_email: str, display_name: str, code: str) -> Non
     </div>
     """
     _send_smtp(to_email, subject, text, html)
+
+
+def send_password_changed(to_email: str, display_name: str) -> None:
+    settings = get_settings()
+    subject = "Collab — your password was changed"
+    text = (
+        f"Hi {display_name},\n\n"
+        f"Your Collab account password was just changed.\n\n"
+        f"If this was you, no further action is needed.\n"
+        f"If you did not make this change, please reset your password immediately.\n\n"
+        f"— Collab Accounts\n{settings.app_url}\n"
+    )
+    html = f"""
+    <div style="font-family:Inter,system-ui,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#202022">
+      <h2 style="color:#5C5DE2;margin:0 0 12px">Password changed</h2>
+      <p>Hi {display_name},</p>
+      <p>Your password was successfully updated.</p>
+      <p style="color:#747277;font-size:14px">If you did not make this change, reset your password right away from the accounts page.</p>
+      <p style="color:#747277;font-size:13px;margin-top:24px">— Collab Accounts</p>
+    </div>
+    """
+    _send_smtp(to_email, subject, text, html)

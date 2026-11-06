@@ -4,6 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Collab Accounts</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%235C5DE2'/%3E%3Cstop offset='100%25' stop-color='%2320A653'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ccircle cx='22' cy='26' r='6' fill='%23fff' opacity='0.95'/%3E%3Ccircle cx='42' cy='26' r='6' fill='%23fff' opacity='0.95'/%3E%3Ccircle cx='32' cy='40' r='6' fill='%23fff' opacity='0.95'/%3E%3Cpath d='M22 32 Q32 38 42 32' stroke='%23fff' stroke-width='2.5' fill='none' stroke-linecap='round' opacity='0.8'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;650;700&display=swap" rel="stylesheet">
@@ -12,13 +13,14 @@
       --primary: #5C5DE2; --primary-deep: #4F55D8; --primary-tint: #E6E6F5;
       --accent-green: #20A653; --bg: #F4F5F7; --surface: #FEFEFE;
       --text: #202022; --text-secondary: #747277; --border: #E5E6E9;
-      --danger: #DC2626; --shadow: 0 8px 32px rgba(92, 93, 226, 0.08);
+      --danger: #DC2626; --shadow: 0 12px 40px rgba(92, 93, 226, 0.10);
+      --radius: 20px;
     }
     html.dark {
       --bg: #111217; --surface: #1D2027; --text: #F2F2F4;
       --text-secondary: #A7A8B0; --border: #30333D;
       --primary-tint: rgba(92, 93, 226, 0.16);
-      --shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+      --shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -26,139 +28,170 @@
       background: radial-gradient(circle at 12% 8%, rgba(92, 93, 226, 0.10) 0%, transparent 50%),
         radial-gradient(circle at 88% 78%, rgba(32, 166, 83, 0.07) 0%, transparent 55%), var(--bg);
       color: var(--text); min-height: 100vh; display: flex; flex-direction: column;
-      align-items: center; justify-content: center; padding: 24px;
+      align-items: center; justify-content: flex-start; padding: 100px 24px 120px;
     }
     html.dark body {
       background: radial-gradient(circle at 12% 8%, rgba(92, 93, 226, 0.18) 0%, transparent 50%),
         radial-gradient(circle at 88% 78%, rgba(32, 166, 83, 0.10) 0%, transparent 55%), var(--bg);
     }
-    .shell { width: 100%; max-width: 420px; position: relative; }
+    .shell { width: 100%; max-width: 480px; position: relative; animation: fadeUp 0.5s ease-out; }
+    .shell.wide { max-width: 760px; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
     .theme-btn {
-      position: absolute; top: -48px; right: 0; width: 36px; height: 36px;
-      border-radius: 10px; border: 1px solid var(--border); background: var(--surface);
-      color: var(--text-secondary); cursor: pointer; font-size: 1rem;
+      position: absolute; top: -56px; right: 0; width: 40px; height: 40px;
+      border-radius: 12px; border: 1px solid var(--border); background: var(--surface);
+      color: var(--text-secondary); cursor: pointer; font-size: 1.05rem;
       display: inline-flex; align-items: center; justify-content: center;
+      transition: all 0.2s ease;
     }
-    .theme-btn:hover { background: var(--primary-tint); color: var(--primary); }
+    .theme-btn:hover { background: var(--primary-tint); color: var(--primary); transform: scale(1.05); }
     .card {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
-      padding: 32px 28px; box-shadow: var(--shadow);
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 48px 40px; box-shadow: var(--shadow); transition: box-shadow 0.3s;
     }
-    .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
+    .card:hover { box-shadow: 0 16px 48px rgba(92, 93, 226, 0.14); }
+    html.dark .card:hover { box-shadow: 0 16px 48px rgba(0,0,0,0.55); }
+    .brand { display: flex; align-items: center; gap: 14px; margin-bottom: 32px; }
     .brand-logo {
-      width: 44px; height: 44px; border-radius: 12px;
-      background: linear-gradient(135deg, var(--primary), var(--primary-deep));
+      width: 52px; height: 52px; border-radius: 14px;
+      background: linear-gradient(135deg, var(--primary), var(--accent-green));
       display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(92, 93, 226, 0.3);
     }
-    .brand-logo svg { width: 22px; height: 22px; }
-    .brand h1 { font-size: 1.2rem; font-weight: 650; letter-spacing: -0.02em; }
-    .brand p { font-size: 0.8rem; color: var(--text-secondary); margin-top: 2px; }
+    .brand-logo svg { width: 28px; height: 28px; }
+    .brand h1 { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.03em; }
+    .brand p { font-size: 0.85rem; color: var(--text-secondary); margin-top: 2px; }
     .tabs {
-      display: flex; gap: 4px; background: var(--bg); border-radius: 10px;
-      padding: 4px; margin-bottom: 22px;
+      display: flex; gap: 6px; background: var(--bg); border-radius: 12px;
+      padding: 5px; margin-bottom: 28px;
     }
     .tab {
-      flex: 1; border: none; background: transparent; padding: 10px 12px;
-      border-radius: 8px; font-size: 0.9rem; font-weight: 560;
+      flex: 1; border: none; background: transparent; padding: 12px 14px;
+      border-radius: 9px; font-size: 0.92rem; font-weight: 600;
       color: var(--text-secondary); cursor: pointer; font-family: inherit;
+      transition: all 0.2s;
     }
-    .tab.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
-    label { display: block; font-size: 0.8rem; font-weight: 550; color: var(--text-secondary); margin-bottom: 6px; }
-    .field { margin-bottom: 14px; }
+    .tab.active { background: var(--surface); color: var(--text); box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
+    .tab:hover:not(.active) { color: var(--text); }
+    label { display: block; font-size: 0.82rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 7px; }
+    .field { margin-bottom: 18px; }
     .input-wrap { position: relative; }
-    input {
-      width: 100%; padding: 11px 14px; border: 1px solid var(--border); border-radius: 10px;
-      background: var(--bg); color: var(--text); font-size: 0.95rem; font-family: inherit; outline: none;
+    input, textarea {
+      width: 100%; padding: 13px 16px; border: 1px solid var(--border); border-radius: 12px;
+      background: var(--bg); color: var(--text); font-size: 0.97rem; font-family: inherit; outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
     }
-    input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(92, 93, 226, 0.15); }
+    input:focus, textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 4px rgba(92, 93, 226, 0.15); }
+    textarea { min-height: 80px; resize: vertical; }
     .eye-btn {
-      position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+      position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
       background: none; border: none; cursor: pointer; color: var(--text-secondary);
-      padding: 4px; font-size: 1.05rem; line-height: 1;
+      padding: 6px; font-size: 1.1rem; line-height: 1; border-radius: 8px;
+      transition: color 0.15s, background 0.15s;
     }
-    .eye-btn:hover { color: var(--primary); }
-    input.has-eye { padding-right: 42px; }
+    .eye-btn:hover { color: var(--primary); background: var(--primary-tint); }
+    input.has-eye { padding-right: 48px; }
     .btn {
-      width: 100%; padding: 12px 16px; border: none; border-radius: 10px;
-      font-size: 0.95rem; font-weight: 600; font-family: inherit; cursor: pointer;
+      width: 100%; padding: 14px 18px; border: none; border-radius: 12px;
+      font-size: 0.97rem; font-weight: 650; font-family: inherit; cursor: pointer;
+      transition: all 0.2s ease;
     }
-    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
-    .btn-primary { background: var(--primary); color: #fff; margin-top: 6px; }
-    .btn-primary:hover:not(:disabled) { background: var(--primary-deep); }
-    .btn-ghost { background: transparent; color: var(--primary); margin-top: 10px; font-weight: 550; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none !important; }
+    .btn-primary { background: var(--primary); color: #fff; margin-top: 8px; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-deep); transform: translateY(-1px); box-shadow: 0 6px 16px rgba(92, 93, 226, 0.35); }
+    .btn-ghost { background: transparent; color: var(--primary); margin-top: 12px; font-weight: 600; }
     .btn-ghost:hover { background: var(--primary-tint); }
-    .msg { font-size: 0.85rem; padding: 10px 12px; border-radius: 8px; margin-bottom: 14px; display: none; }
+    .btn-sm { width: auto !important; padding: 10px 16px !important; font-size: 0.85rem !important; margin: 0 !important; }
+    .msg { font-size: 0.88rem; padding: 12px 14px; border-radius: 10px; margin-bottom: 16px; display: none; }
     .msg.error { display: block; background: rgba(220, 38, 38, 0.1); color: var(--danger); }
     .msg.ok { display: block; background: rgba(32, 166, 83, 0.12); color: var(--accent-green); }
     .msg.info { display: block; background: var(--primary-tint); color: var(--primary-deep); }
     html.dark .msg.info { color: #c5c6f5; }
     .linkish {
-      color: var(--primary); cursor: pointer; font-size: 0.85rem; text-align: center;
-      margin-top: 14px; background: none; border: none; font-family: inherit; display: block; width: 100%;
+      color: var(--primary); cursor: pointer; font-size: 0.88rem; text-align: center;
+      margin-top: 16px; background: none; border: none; font-family: inherit; display: block; width: 100%;
+      transition: opacity 0.15s;
     }
-    .linkish:hover { text-decoration: underline; }
+    .linkish:hover { text-decoration: underline; opacity: 0.85; }
     .hidden { display: none !important; }
-    .dash-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; gap: 12px; }
-    .user-chip { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .dash-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; gap: 16px; }
+    .user-chip { display: flex; align-items: center; gap: 12px; min-width: 0; }
     .avatar {
-      width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center;
-      justify-content: center; color: #fff; font-weight: 650; font-size: 0.95rem; flex-shrink: 0;
+      width: 48px; height: 48px; border-radius: 14px; display: flex; align-items: center;
+      justify-content: center; color: #fff; font-weight: 700; font-size: 1.1rem; flex-shrink: 0;
+      background: var(--primary); overflow: hidden; position: relative;
     }
     .avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; display: block; }
-    .avatar { overflow: hidden; }
-    .profile-box { border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 18px; background: var(--bg); }
-    .profile-top { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
-    .avatar.lg { width: 72px; height: 72px; border-radius: 20px; font-size: 1.6rem; position: relative; }
-    .av-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .btn-sm { width: auto !important; padding: 8px 12px !important; font-size: 0.8rem !important; margin: 0 !important; }
-    .hint { font-size: 0.74rem; color: var(--text-secondary); margin-top: 6px; }
-    .avatar.busy::after { content: ""; position: absolute; inset: 0; background: rgba(0,0,0,.35); }
-    .user-chip { cursor: pointer; }
+    .avatar.lg { width: 88px; height: 88px; border-radius: 22px; font-size: 2rem; }
     .user-meta { min-width: 0; }
-    .user-meta .name { font-weight: 650; font-size: 0.95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .user-meta .sub { font-size: 0.78rem; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .logout-btn {
+    .user-meta .name { font-weight: 700; font-size: 1.05rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .user-meta .sub { font-size: 0.82rem; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+    .logout-btn, .edit-btn {
       border: 1px solid var(--border); background: var(--surface); color: var(--text-secondary);
-      padding: 8px 12px; border-radius: 8px; font-size: 0.8rem; font-weight: 550; cursor: pointer; font-family: inherit; flex-shrink: 0;
+      padding: 10px 16px; border-radius: 10px; font-size: 0.85rem; font-weight: 600; cursor: pointer; font-family: inherit;
+      transition: all 0.2s;
     }
     .logout-btn:hover { border-color: var(--danger); color: var(--danger); }
+    .edit-btn:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-tint); }
     .section-label {
-      font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em;
-      color: var(--text-secondary); margin-bottom: 10px;
+      font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--text-secondary); margin: 32px 0 14px;
     }
-    .apps { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .apps { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 14px; }
     .app-card {
-      display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 14px;
-      border: 1px solid var(--border); border-radius: 12px; background: var(--bg);
-      text-decoration: none; color: var(--text); transition: border-color 0.15s, transform 0.1s;
+      display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 18px;
+      border: 1px solid var(--border); border-radius: 16px; background: var(--bg);
+      text-decoration: none; color: var(--text); transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
     }
-    .app-card:hover { border-color: var(--primary); transform: translateY(-1px); }
+    .app-card:hover { border-color: var(--primary); transform: translateY(-4px); box-shadow: 0 12px 28px rgba(92, 93, 226, 0.15); }
     .app-icon {
-      width: 36px; height: 36px; border-radius: 10px; background: var(--primary-tint);
-      display: flex; align-items: center; justify-content: center; font-size: 1.15rem;
+      width: 48px; height: 48px; border-radius: 14px; background: var(--primary-tint);
+      display: flex; align-items: center; justify-content: center; font-size: 1.5rem;
+      transition: transform 0.25s;
     }
-    .app-name { font-weight: 600; font-size: 0.9rem; }
-    .app-desc { font-size: 0.72rem; color: var(--text-secondary); line-height: 1.3; }
+    .app-card:hover .app-icon { transform: scale(1.08); }
+    .app-name { font-weight: 700; font-size: 1rem; }
+    .app-desc { font-size: 0.78rem; color: var(--text-secondary); line-height: 1.4; }
     .verify-banner {
       background: rgba(32, 166, 83, 0.1); border: 1px solid rgba(32, 166, 83, 0.25);
-      border-radius: 10px; padding: 12px 14px; margin-bottom: 16px; font-size: 0.85rem;
+      border-radius: 12px; padding: 14px 16px; margin-bottom: 20px; font-size: 0.88rem;
     }
-    .footer { text-align: center; margin-top: 20px; font-size: 0.72rem; color: var(--text-secondary); }
-    @media (max-width: 400px) { .apps { grid-template-columns: 1fr; } .card { padding: 24px 18px; } }
+    .footer { text-align: center; margin-top: 32px; font-size: 0.75rem; color: var(--text-secondary); }
+    .profile-top { display: flex; align-items: center; gap: 18px; margin-bottom: 20px; }
+    .av-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .hint { font-size: 0.76rem; color: var(--text-secondary); margin-top: 8px; }
+    .back-btn { margin-bottom: 20px; }
+    .pw-section { margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--border); }
+    @media (max-width: 520px) {
+      body { padding: 72px 16px 80px; }
+      .card { padding: 36px 22px; }
+      .apps { grid-template-columns: 1fr 1fr; }
+      .shell.wide { max-width: 100%; }
+    }
+    @media (max-width: 400px) { .apps { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
-  <div class="shell">
+  <div class="shell" id="shell">
     <button class="theme-btn" id="themeBtn" type="button" title="Toggle theme">☾</button>
     <div class="card" id="authCard">
       <div class="brand">
         <div class="brand-logo" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
-            <path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+          <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#5C5DE2"/>
+                <stop offset="100%" stop-color="#20A653"/>
+              </linearGradient>
+            </defs>
+            <rect width="64" height="64" rx="16" fill="url(#lg)"/>
+            <circle cx="22" cy="26" r="6" fill="#fff" opacity="0.95"/>
+            <circle cx="42" cy="26" r="6" fill="#fff" opacity="0.95"/>
+            <circle cx="32" cy="40" r="6" fill="#fff" opacity="0.95"/>
+            <path d="M22 32 Q32 38 42 32" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round" opacity="0.85"/>
           </svg>
         </div>
-        <div><h1>Collab</h1><p>One account for every tool</p></div>
+        <div><h1>Collab</h1><p>One account for the modern suite</p></div>
       </div>
       <div class="tabs" id="authTabs">
         <button class="tab active" data-tab="login" type="button">Log in</button>
@@ -207,7 +240,7 @@
         <button class="btn btn-primary" type="submit" id="signupBtn">Create account</button>
       </form>
       <form id="resetRequestForm" class="hidden">
-        <p style="font-size:0.9rem;margin-bottom:14px;color:var(--text-secondary)">Enter your email and we'll send a short reset code.</p>
+        <p style="font-size:0.92rem;margin-bottom:16px;color:var(--text-secondary)">Enter your email and we'll send a short reset code.</p>
         <div class="field">
           <label for="resetEmail">Email</label>
           <input id="resetEmail" name="email" type="email" autocomplete="email" required placeholder="you@email.com" />
@@ -216,7 +249,7 @@
         <button type="button" class="linkish" id="backToLogin1">Back to log in</button>
       </form>
       <form id="resetConfirmForm" class="hidden">
-        <p style="font-size:0.9rem;margin-bottom:14px;color:var(--text-secondary)">Enter the code from your email and choose a new password.</p>
+        <p style="font-size:0.92rem;margin-bottom:16px;color:var(--text-secondary)">Enter the code from your email and choose a new password.</p>
         <div class="field">
           <label for="resetCode">Reset code</label>
           <input id="resetCode" type="text" autocomplete="one-time-code" required placeholder="e.g. aburo" style="letter-spacing:2px" />
@@ -232,10 +265,10 @@
         <button type="button" class="linkish" id="backToLogin2">Back to log in</button>
       </form>
       <form id="verifyForm" class="hidden">
-        <p style="font-size:0.9rem;margin-bottom:14px;color:var(--text-secondary)">We sent a short code to your email. Enter it below to verify.</p>
+        <p style="font-size:0.92rem;margin-bottom:16px;color:var(--text-secondary)">Check your email for a 5-letter verification code.</p>
         <div class="field">
           <label for="verifyCode">Verification code</label>
-          <input id="verifyCode" type="text" autocomplete="one-time-code" required placeholder="e.g. egbon" style="letter-spacing:2px" />
+          <input id="verifyCode" type="text" autocomplete="one-time-code" required placeholder="e.g. ngozi" style="letter-spacing:2px" />
         </div>
         <button class="btn btn-primary" type="submit">Verify email</button>
         <button type="button" class="btn btn-ghost" id="resendCode">Resend code</button>
@@ -251,34 +284,66 @@
             <div class="sub" id="dashSub">—</div>
           </div>
         </div>
-        <button class="logout-btn" id="logoutBtn" type="button">Log out</button>
+        <div style="display:flex;gap:10px;">
+          <button class="edit-btn" id="editBtn" type="button">Edit profile</button>
+          <button class="logout-btn" id="logoutBtn" type="button">Log out</button>
+        </div>
       </div>
       <div id="verifyBanner" class="verify-banner hidden">
         Email not verified. <button type="button" class="linkish" id="showVerify" style="display:inline;width:auto;margin:0">Enter code</button>
       </div>
-      <div class="section-label">Profile</div>
-      <div class="profile-box" id="profileBox">
-        <div id="pmsg" class="msg"></div>
-        <div class="profile-top">
-          <div class="avatar lg" id="avatarLg">?</div>
-          <div>
-            <div class="av-actions">
-              <label class="btn btn-primary btn-sm" for="avatarFile" id="avatarUploadBtn">Upload photo</label>
-              <input type="file" id="avatarFile" accept="image/jpeg,image/png,image/webp,image/gif" hidden />
-              <button type="button" class="btn btn-ghost btn-sm hidden" id="avatarRemove">Remove</button>
-            </div>
-            <div class="hint">Square crop, 256px. JPG, PNG, WebP or GIF up to 8 MB. Shown in Teams and every Collab app.</div>
+      <div class="section-label">Your Collab suite</div>
+      <div class="apps" id="appsGrid"></div>
+    </div>
+    <div class="card hidden" id="editCard">
+      <button type="button" class="btn btn-ghost back-btn" id="backToDash">← Back to suite</button>
+      <div class="section-label" style="margin-top:0">Edit profile</div>
+      <div id="pmsg" class="msg"></div>
+      <div class="profile-top">
+        <div class="avatar lg" id="avatarLg">?</div>
+        <div>
+          <div class="av-actions">
+            <label class="btn btn-primary btn-sm" for="avatarFile" id="avatarUploadBtn">Upload photo</label>
+            <input type="file" id="avatarFile" accept="image/jpeg,image/png,image/webp,image/gif" hidden />
+            <button type="button" class="btn btn-ghost btn-sm hidden" id="avatarRemove">Remove</button>
           </div>
+          <div class="hint">Square crop, 256px. JPG, PNG, WebP or GIF up to 8 MB. Shown across every Collab app.</div>
         </div>
-        <form id="profileForm" autocomplete="off">
-          <div class="field"><label for="pfName">Full name</label><input id="pfName" type="text" maxlength="120" required /></div>
-          <div class="field"><label for="pfUsername">Username</label><input id="pfUsername" type="text" maxlength="64" pattern="[a-z0-9][a-z0-9_\-]{2,62}" /></div>
-          <div class="field"><label for="pfBio">Bio</label><input id="pfBio" type="text" maxlength="280" placeholder="A line about you" /></div>
-          <button class="btn btn-primary btn-sm" type="submit" id="pfSave">Save profile</button>
+      </div>
+      <form id="profileForm" autocomplete="off">
+        <div class="field"><label for="pfName">Full name</label><input id="pfName" type="text" maxlength="120" required /></div>
+        <div class="field"><label for="pfUsername">Username</label><input id="pfUsername" type="text" maxlength="64" pattern="[a-z0-9][a-z0-9_\-]{2,62}" /></div>
+        <div class="field"><label for="pfPhone">Phone number</label><input id="pfPhone" type="tel" maxlength="32" /></div>
+        <div class="field"><label for="pfDob">Date of birth</label><input id="pfDob" type="date" /></div>
+        <div class="field"><label for="pfCountry">Country</label><input id="pfCountry" type="text" maxlength="80" /></div>
+        <div class="field"><label for="pfSchool">School / organization</label><input id="pfSchool" type="text" maxlength="160" /></div>
+        <div class="field"><label for="pfBio">Bio</label><textarea id="pfBio" maxlength="2000" placeholder="A line about you"></textarea></div>
+        <button class="btn btn-primary" type="submit" id="pfSave">Save profile</button>
+      </form>
+      <div class="pw-section">
+        <div class="section-label" style="margin-top:0">Change password</div>
+        <form id="pwForm" autocomplete="off">
+          <div class="field"><label for="curPw">Current password</label>
+            <div class="input-wrap">
+              <input id="curPw" type="password" class="has-eye" required />
+              <button type="button" class="eye-btn" data-target="curPw" aria-label="Show">👁</button>
+            </div>
+          </div>
+          <div class="field"><label for="newPw">New password</label>
+            <div class="input-wrap">
+              <input id="newPw" type="password" class="has-eye" required minlength="5" />
+              <button type="button" class="eye-btn" data-target="newPw" aria-label="Show">👁</button>
+            </div>
+          </div>
+          <div class="field"><label for="confPw">Confirm new password</label>
+            <div class="input-wrap">
+              <input id="confPw" type="password" class="has-eye" required minlength="5" />
+              <button type="button" class="eye-btn" data-target="confPw" aria-label="Show">👁</button>
+            </div>
+          </div>
+          <button class="btn btn-primary" type="submit" id="pwSave">Update password</button>
         </form>
       </div>
-      <div class="section-label">Your apps</div>
-      <div class="apps" id="appsGrid"></div>
     </div>
     <div class="footer">accounts.collab.name.ng</div>
   </div>
@@ -333,48 +398,36 @@
     document.getElementById('forgotLink').addEventListener('click', function () { clearMsg(); showOnly('resetRequestForm'); });
     document.getElementById('backToLogin1').addEventListener('click', function () { clearMsg(); showOnly('loginForm'); });
     document.getElementById('backToLogin2').addEventListener('click', function () { clearMsg(); showOnly('loginForm'); });
-    document.getElementById('skipVerify').addEventListener('click', function () { loadMe(); });
     document.getElementById('showVerify').addEventListener('click', function () {
-      document.getElementById('authCard').classList.remove('hidden');
       document.getElementById('dashCard').classList.add('hidden');
-      clearMsg(); showOnly('verifyForm');
+      document.getElementById('editCard').classList.add('hidden');
+      document.getElementById('authCard').classList.remove('hidden');
+      document.getElementById('shell').classList.remove('wide');
+      showOnly('verifyForm');
     });
+    document.getElementById('skipVerify').addEventListener('click', function () { loadMe(); });
     async function api(path, opts) {
       opts = opts || {};
-      var headers = opts.headers || {};
-      if (opts.body && typeof opts.body === 'object') {
-        headers['Content-Type'] = 'application/json';
-        opts.body = JSON.stringify(opts.body);
-      }
-      var res = await fetch(path, { method: opts.method || 'GET', headers: headers, body: opts.body, credentials: 'include' });
+      var headers = Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {});
+      var res = await fetch(path, {
+        method: opts.method || 'GET',
+        headers: headers,
+        body: opts.body ? JSON.stringify(opts.body) : undefined,
+        credentials: 'include',
+      });
       var data = null;
       try { data = await res.json(); } catch (e) {}
       if (!res.ok) {
-        var detail = (data && data.detail) ? data.detail : 'Something went wrong';
-        if (Array.isArray(detail)) detail = detail.map(function (d) { return d.msg || JSON.stringify(d); }).join('; ');
-        throw new Error(typeof detail === 'string' ? detail : JSON.stringify(detail));
+        var detail = (data && data.detail) || res.statusText || 'Request failed';
+        if (Array.isArray(detail)) detail = detail.map(function (d) { return d.msg || d; }).join('; ');
+        throw new Error(detail);
       }
       return data;
     }
-    // ---- Suite app return URL (?next= / ?redirect_uri= / ?return_to= …) ----
-    var NEXT_KEYS = ['next','redirect_uri','redirect_url','redirect','return_to','returnTo','return_url','continue','callback'];
-    var qs = new URLSearchParams(window.location.search);
-    var nextUrl = null;
-    NEXT_KEYS.forEach(function (k) { if (!nextUrl && qs.get(k)) nextUrl = qs.get(k); });
-    function continueToApp() {
-      // Server validates the URL against the suite allow-list and refreshes shared cookies.
-      window.location.href = '/auth/continue?next=' + encodeURIComponent(nextUrl);
-    }
-    function afterAuth(user) {
-      if (nextUrl) { continueToApp(); return; }
-      renderDash(user);
-    }
-    var catalogCache = null;
-    async function getCatalog() {
-      if (catalogCache) return catalogCache;
-      var data = await api('/auth/products/catalog');
-      catalogCache = data.products || data || [];
-      return catalogCache;
+    var catalogPromise = null;
+    function getCatalog() {
+      if (!catalogPromise) catalogPromise = api('/auth/products/catalog').then(function (d) { return d.products || []; });
+      return catalogPromise;
     }
     function pMsg(text, kind) {
       var el = document.getElementById('pmsg');
@@ -419,16 +472,53 @@
       e.preventDefault(); pMsg('');
       var b = document.getElementById('pfSave'); b.disabled = true;
       try {
-        var body = { display_name: document.getElementById('pfName').value.trim(), bio: document.getElementById('pfBio').value.trim() };
+        var body = {
+          display_name: document.getElementById('pfName').value.trim(),
+          bio: document.getElementById('pfBio').value.trim(),
+          phone: document.getElementById('pfPhone').value.trim() || null,
+          date_of_birth: document.getElementById('pfDob').value || null,
+          country: document.getElementById('pfCountry').value.trim() || null,
+          school: document.getElementById('pfSchool').value.trim() || null,
+        };
         var un = document.getElementById('pfUsername').value.trim().toLowerCase();
         if (un) body.username = un;
-        renderDash(await api('/auth/me', { method: 'PATCH', body: body })); pMsg('Profile saved.', 'ok');
+        var updated = await api('/auth/me', { method: 'PATCH', body: body });
+        renderDash(updated);
+        pMsg('Profile saved.', 'ok');
       } catch (err) { pMsg(err.message, 'error'); }
       finally { b.disabled = false; }
     });
-    function renderDash(user) {
+    document.getElementById('pwForm').addEventListener('submit', async function (e) {
+      e.preventDefault(); pMsg('');
+      var cur = document.getElementById('curPw').value;
+      var nw = document.getElementById('newPw').value;
+      var cf = document.getElementById('confPw').value;
+      if (nw !== cf) { pMsg('New passwords do not match.', 'error'); return; }
+      var b = document.getElementById('pwSave'); b.disabled = true;
+      try {
+        await api('/auth/change-password', { method: 'POST', body: { current_password: cur, new_password: nw } });
+        pMsg('Password updated. You may need to sign in again on other devices.', 'ok');
+        document.getElementById('curPw').value = '';
+        document.getElementById('newPw').value = '';
+        document.getElementById('confPw').value = '';
+      } catch (err) { pMsg(err.message, 'error'); }
+      finally { b.disabled = false; }
+    });
+    function showDash() {
       document.getElementById('authCard').classList.add('hidden');
+      document.getElementById('editCard').classList.add('hidden');
       document.getElementById('dashCard').classList.remove('hidden');
+      document.getElementById('shell').classList.add('wide');
+    }
+    function showEdit() {
+      document.getElementById('dashCard').classList.add('hidden');
+      document.getElementById('editCard').classList.remove('hidden');
+      document.getElementById('shell').classList.add('wide');
+    }
+    document.getElementById('editBtn').addEventListener('click', showEdit);
+    document.getElementById('backToDash').addEventListener('click', showDash);
+    function renderDash(user) {
+      showDash();
       var name = user.display_name || user.username || user.email;
       document.getElementById('dashName').textContent = name;
       document.getElementById('dashSub').textContent = '@' + (user.username || '') + (user.email_verified ? '' : ' · unverified');
@@ -437,6 +527,10 @@
       document.getElementById('avatarRemove').classList.toggle('hidden', !user.avatar_url);
       document.getElementById('pfName').value = user.display_name || '';
       document.getElementById('pfUsername').value = user.username || '';
+      document.getElementById('pfPhone').value = user.phone || '';
+      document.getElementById('pfDob').value = user.date_of_birth || '';
+      document.getElementById('pfCountry').value = user.country || '';
+      document.getElementById('pfSchool').value = user.school || '';
       document.getElementById('pfBio').value = user.bio || '';
       document.getElementById('verifyBanner').classList.toggle('hidden', !!user.email_verified);
       getCatalog().then(function (catalog) {
@@ -468,9 +562,14 @@
       } catch (e) {
         document.getElementById('authCard').classList.remove('hidden');
         document.getElementById('dashCard').classList.add('hidden');
+        document.getElementById('editCard').classList.add('hidden');
+        document.getElementById('shell').classList.remove('wide');
         showOnly('loginForm');
         return null;
       }
+    }
+    function afterAuth(user) {
+      renderDash(user);
     }
     document.getElementById('loginForm').addEventListener('submit', async function (e) {
       e.preventDefault(); clearMsg();
@@ -549,11 +648,15 @@
     document.getElementById('logoutBtn').addEventListener('click', async function () {
       try { await api('/auth/logout', { method: 'POST' }); } catch (e) {}
       document.getElementById('dashCard').classList.add('hidden');
+      document.getElementById('editCard').classList.add('hidden');
       document.getElementById('authCard').classList.remove('hidden');
+      document.getElementById('shell').classList.remove('wide');
       clearMsg(); showOnly('loginForm');
     });
     // Deep links: /signup, /register → sign-up tab; /forgot, /forgot-password, /reset-password → reset form
     var path = window.location.pathname.replace(/\/+$/, '');
+    var qs = new URLSearchParams(window.location.search);
+    var nextUrl = qs.get('next') || qs.get('redirect_uri') || qs.get('redirect') || '';
     function initialForm() {
       if (path === '/signup' || path === '/register' || qs.get('tab') === 'signup') showOnly('signupForm');
       else if (path === '/forgot' || path === '/forgot-password' || path === '/reset-password') showOnly('resetRequestForm');
